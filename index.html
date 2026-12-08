@@ -67,6 +67,40 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
 
+  <!-- PAINEL FLUTUANTE DE HISTÓRICO DO JOGADOR (FASE DE DICAS) -->
+  <div id="player-dossier-popover"
+    class="fixed z-40 hidden w-[min(92vw,330px)] max-h-[75vh] overflow-y-auto floating-drawer rounded-2xl p-4 space-y-3 border-indigo-400/50">
+    <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="dossier-player-avatar" src="" alt="" class="w-9 h-9 rounded-full bg-zinc-800 object-cover flex-shrink-0 border border-indigo-400/40">
+        <div class="min-w-0">
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-400 block">Dossiê na Partida</span>
+          <h4 id="dossier-player-name" class="text-sm font-extrabold text-white truncate">Jogador</h4>
+        </div>
+      </div>
+      <button onclick="closePlayerDossier()" title="Fechar"
+        class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-bold flex items-center justify-center transition flex-shrink-0">
+        ✕
+      </button>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">💬 Histórico de Dicas</span>
+        <span id="dossier-clues-count" class="text-[10px] font-bold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="dossier-clues-list" class="space-y-1.5"></div>
+    </div>
+
+    <div class="space-y-1.5 pt-2 border-t border-zinc-800/80">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">🗳️ Histórico de Votos</span>
+        <span id="dossier-votes-count" class="text-[10px] font-bold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="dossier-votes-list" class="space-y-2"></div>
+    </div>
+  </div>
+
   <!-- TELA CHEIA: SORTEIO DE PAPÉIS AO INICIAR PARTIDA (FECHA APENAS QUANDO O JOGADOR FECHAR) -->
   <div id="role-reveal-fullscreen"
     class="fixed inset-0 z-50 hidden flex items-center justify-center p-6 backdrop-blur-xl bg-zinc-950/95 select-none">
@@ -651,36 +685,34 @@
         <p class="text-xs text-zinc-300">Você não participa mais dos palpites nem das votações desta partida, mas pode acompanhar tudo ao vivo por aqui.</p>
       </div>
 
-      <!-- DESTAQUE DA RODADA ATUAL -->
+      <!-- DESTAQUE DA RODADA ATUAL (DICAS / VOTAÇÃO UNIFICADA) -->
       <div id="current-round-spotlight" class="glass-card rounded-2xl p-4 border-indigo-500/35 space-y-3.5">
-        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+        <div class="flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-2.5">
           <div>
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 block">Destaque da Rodada Atual</span>
             <h3 id="spotlight-title" class="text-sm font-bold text-white">Palpites & Votação da Rodada <span id="spotlight-round-num">1</span></h3>
           </div>
-          <span id="spotlight-step-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            Palpites
-          </span>
-        </div>
-
-        <div id="spotlight-players-grid" class="space-y-2"></div>
-
-        <!-- Ação de Voto na Rodada Atual -->
-        <div id="phase-voting-area" class="pt-2 border-t border-zinc-800/80 space-y-3 hidden">
-          <div class="flex items-center justify-between">
-            <div>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-300">🗳️ Votação em Destaque</h4>
-              <p class="text-xs text-zinc-400">Escolha quem deve ser eliminado nesta rodada:</p>
-            </div>
-            <span id="votes-progress-badge" class="text-xs font-bold bg-zinc-800 text-zinc-300 px-2.5 py-1 rounded-lg">
+          <div class="flex items-center gap-2">
+            <span id="votes-progress-badge" class="hidden text-[11px] font-bold bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-lg">
               0/0 votos
             </span>
+            <span id="spotlight-step-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              Palpites
+            </span>
           </div>
+        </div>
 
-          <div id="voting-options-list" class="grid grid-cols-1 gap-2"></div>
+        <p id="spotlight-helper-text" class="text-[11px] text-zinc-400">
+          Toque no nome de um jogador para ver o histórico de dicas e votos dele.
+        </p>
 
-          <p id="voted-confirmation-msg" class="hidden text-xs text-emerald-400 font-medium text-center py-1.5">
-            ✓ Seu voto foi registrado! Aguardando os demais jogadores ativos...
+        <!-- Lista principal: durante dicas mostra dicas (clicável para abrir histórico); durante votação mostra votos + quem votou + voto ao clicar -->
+        <div id="spotlight-players-grid" class="space-y-2"></div>
+
+        <!-- Rodapé da votação unificada -->
+        <div id="phase-voting-area" class="pt-2 border-t border-zinc-800/80 space-y-2 hidden">
+          <p id="voted-confirmation-msg" class="hidden text-xs text-emerald-400 font-medium text-center py-1">
+            ✓ Seu voto foi registrado! Clique em outro nome para alterar ou aguarde os demais jogadores.
           </p>
 
           <div id="host-force-tally-box" class="hidden pt-1">
@@ -1010,6 +1042,154 @@
     }
 
     // =========================================================
+    // PAINEL FLUTUANTE DE HISTÓRICO DO JOGADOR (FASE DE DICAS)
+    // =========================================================
+    let selectedDossierUid = null;
+    let lastDossierAnchorRect = null;
+
+    function openPlayerDossier(uid, anchorEl = null) {
+      if (!currentRoomData || currentRoomData.status !== "clues") return;
+      if (selectedDossierUid === uid && !document.getElementById("player-dossier-popover").classList.contains("hidden")) {
+        closePlayerDossier();
+        return;
+      }
+
+      selectedDossierUid = uid;
+      if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
+        lastDossierAnchorRect = anchorEl.getBoundingClientRect();
+      }
+      renderPlayerDossier(currentRoomData);
+      positionPlayerDossierPopover(lastDossierAnchorRect);
+      document.getElementById("player-dossier-popover").classList.remove("hidden");
+    }
+
+    function closePlayerDossier() {
+      selectedDossierUid = null;
+      const pop = document.getElementById("player-dossier-popover");
+      if (pop) pop.classList.add("hidden");
+    }
+
+    function positionPlayerDossierPopover(rect = null) {
+      const pop = document.getElementById("player-dossier-popover");
+      if (!pop) return;
+
+      const margin = 12;
+      const width = Math.min(window.innerWidth - margin * 2, 330);
+      pop.style.width = `${width}px`;
+
+      let left = Math.max(margin, (window.innerWidth - width) / 2);
+      let top = 96;
+
+      if (rect) {
+        left = Math.min(
+          Math.max(margin, rect.left + Math.min(rect.width * 0.1, 24)),
+          window.innerWidth - width - margin
+        );
+        top = rect.bottom + 8;
+        if (top + 280 > window.innerHeight - margin) {
+          top = Math.max(margin, rect.top - 260);
+        }
+      }
+
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+    }
+
+    function renderPlayerDossier(room) {
+      const pop = document.getElementById("player-dossier-popover");
+      if (!pop || !selectedDossierUid || room.status !== "clues") {
+        if (pop) pop.classList.add("hidden");
+        return;
+      }
+
+      const player = room.players.find(p => p.uid === selectedDossierUid);
+      if (!player) {
+        closePlayerDossier();
+        return;
+      }
+
+      document.getElementById("dossier-player-avatar").src = player.photo;
+      document.getElementById("dossier-player-name").textContent = player.name;
+
+      // Dicas dadas por este jogador
+      const playerClues = (room.clues || []).filter(c => c.uid === player.uid);
+      document.getElementById("dossier-clues-count").textContent = playerClues.length;
+      const cluesListEl = document.getElementById("dossier-clues-list");
+
+      if (playerClues.length === 0) {
+        cluesListEl.innerHTML = `<p class="text-xs text-zinc-500 italic">Nenhuma dica dada ainda.</p>`;
+      } else {
+        cluesListEl.innerHTML = playerClues.map(c => `
+          <div class="flex items-center justify-between gap-2 rounded-lg bg-zinc-900/90 border border-zinc-800 px-2.5 py-1.5 text-xs">
+            <span class="text-[10px] font-extrabold text-indigo-300 bg-indigo-500/15 px-1.5 py-0.5 rounded flex-shrink-0">R${c.round}</span>
+            <span class="font-bold text-white truncate">"${escapeHtml(c.text)}"</span>
+          </div>
+        `).join("");
+      }
+
+      // Votos: quem este jogador votou + quem votou neste jogador
+      const votedForList = [];
+      const votedByList = [];
+
+      (room.voteHistory || []).forEach(rec => {
+        (rec.entries || []).forEach(entry => {
+          if (entry.voterUid === player.uid) {
+            votedForList.push({ round: rec.round, targetName: entry.targetName });
+          }
+          if (entry.targetUid === player.uid) {
+            votedByList.push({ round: rec.round, voterName: entry.voterName });
+          }
+        });
+      });
+
+      Object.entries(room.votes || {}).forEach(([voterUid, targetUid]) => {
+        if (voterUid === player.uid) {
+          const target = room.players.find(p => p.uid === targetUid);
+          votedForList.push({ round: room.round, targetName: target ? target.name : "Desconhecido", live: true });
+        }
+        if (targetUid === player.uid) {
+          const voter = room.players.find(p => p.uid === voterUid);
+          votedByList.push({ round: room.round, voterName: voter ? voter.name : "Desconhecido", live: true });
+        }
+      });
+
+      document.getElementById("dossier-votes-count").textContent = votedForList.length + votedByList.length;
+      const votesListEl = document.getElementById("dossier-votes-list");
+
+      const votedForHtml = `
+        <div class="space-y-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Em quem votou</span>
+          ${votedForList.length === 0
+            ? `<p class="text-xs text-zinc-500 italic">Nenhum voto registrado.</p>`
+            : votedForList.map(v => `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-zinc-900/90 border border-zinc-800 px-2.5 py-1 text-xs">
+                <span class="text-[10px] font-bold text-zinc-400">R${v.round}${v.live ? " (atual)" : ""}</span>
+                <span class="font-bold text-rose-300 truncate">→ ${escapeHtml(v.targetName)}</span>
+              </div>
+            `).join("")
+          }
+        </div>
+      `;
+
+      const votedByHtml = `
+        <div class="space-y-1 pt-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Quem votou nele</span>
+          ${votedByList.length === 0
+            ? `<p class="text-xs text-zinc-500 italic">Nenhum voto recebido.</p>`
+            : votedByList.map(v => `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-zinc-900/90 border border-zinc-800 px-2.5 py-1 text-xs">
+                <span class="text-[10px] font-bold text-zinc-400">R${v.round}${v.live ? " (atual)" : ""}</span>
+                <span class="font-bold text-amber-300 truncate">← ${escapeHtml(v.voterName)}</span>
+              </div>
+            `).join("")
+          }
+        </div>
+      `;
+
+      votesListEl.innerHTML = votedForHtml + votedByHtml;
+    }
+
+    // =========================================================
     // NOTIFICAÇÃO DE PAPEL SORTEADO (PERSISTENTE ATÉ O JOGADOR FECHAR)
     // =========================================================
     let acknowledgedMatchRoleKey = null;
@@ -1058,7 +1238,6 @@
         wordEl.textContent = "SEM PALAVRA";
         wordEl.className = "text-xl font-black tracking-wide text-indigo-400";
       } else if (!revealRoles) {
-        // Modo em que o jogador NÃO sabe se é Cidadão Comum ou Undercover
         emojiEl.textContent = "🔑";
         kickerEl.textContent = "Palavra Sorteada Aleatoriamente";
         titleEl.textContent = "Sua Palavra Secreta";
@@ -1154,7 +1333,7 @@
         },
         emerald: {
           card: "bg-gradient-to-b from-emerald-950 via-zinc-900 to-zinc-950 border-emerald-400 shadow-emerald-500/30",
-          badge: "bg-emerald-500/20 text-emerald-300 border border-emerald-400/50",
+          badge: "bg-emerald-500/25 text-emerald-300 border border-emerald-400/50",
           progress: "bg-emerald-400"
         }
       };
@@ -1259,7 +1438,7 @@
           badgeText: `Rodada ${room.round} • Etapa 2`,
           emoji: "🗳️",
           title: "Hora da Votação!",
-          subtitle: "Analise os palpites e vote em quem você acha que deve ser eliminado!",
+          subtitle: "Toque em cima do nome de quem você quer votar neste mesmo painel!",
           theme: "rose"
         });
       }
@@ -1336,16 +1515,25 @@
     }
 
     document.addEventListener("click", (event) => {
-      if (!rightDrawerOpen) return;
-      const hud = document.getElementById("right-floating-hud");
-      if (hud && !hud.contains(event.target)) {
-        closeRightDrawer();
+      if (rightDrawerOpen) {
+        const hud = document.getElementById("right-floating-hud");
+        if (hud && !hud.contains(event.target)) {
+          closeRightDrawer();
+        }
+      }
+      const dossierPop = document.getElementById("player-dossier-popover");
+      if (dossierPop && !dossierPop.classList.contains("hidden")) {
+        const clickedTrigger = event.target.closest("[data-dossier-trigger='true']");
+        if (!dossierPop.contains(event.target) && !clickedTrigger) {
+          closePlayerDossier();
+        }
       }
     });
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         hideFullscreenOverlay();
+        closePlayerDossier();
         if (rightDrawerOpen) closeRightDrawer();
       }
     });
@@ -1642,6 +1830,7 @@
 
     async function logout() {
       closeRightDrawer();
+      closePlayerDossier();
       hideFullscreenOverlay();
       roleRevealCurrentlyOpen = false;
       acknowledgedMatchRoleKey = null;
@@ -1674,6 +1863,7 @@
       if (target) target.classList.remove("hidden");
       if (screenId !== "screen-game") {
         closeRightDrawer();
+        closePlayerDossier();
       }
     }
 
@@ -1807,6 +1997,7 @@
     async function leaveRoom() {
       clearTimeout(botTimer);
       closeRightDrawer();
+      closePlayerDossier();
       hideFullscreenOverlay();
       roleRevealCurrentlyOpen = false;
       acknowledgedMatchRoleKey = null;
@@ -1962,6 +2153,7 @@
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
       closeRightDrawer();
+      closePlayerDossier();
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
         players: updatedPlayers,
@@ -2023,6 +2215,7 @@
       }
 
       if (nextIndex >= room.turnOrder.length) {
+        closePlayerDossier();
         await Store.updateRoom(currentRoomCode, {
           clues: newClues,
           status: "voting",
@@ -2291,6 +2484,7 @@
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
       closeRightDrawer();
+      closePlayerDossier();
       hideFullscreenOverlay();
       roleRevealCurrentlyOpen = false;
       acknowledgedMatchRoleKey = null;
@@ -2400,7 +2594,6 @@
           roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
           roleBadge.classList.remove("hidden");
         } else if (!revealRoles) {
-          // Modo sem saber se é Cidadão ou Undercover: mostra apenas a palavra
           textEl.textContent = me.word;
           textEl.className = "text-xl sm:text-2xl font-black text-emerald-300";
           roleBadge.classList.add("hidden");
@@ -2467,24 +2660,41 @@
       voteBanner.classList.remove("hidden");
     }
 
-    function renderCurrentRoundSpotlight(room) {
+    function renderCurrentRoundSpotlight(room, amIAlive) {
       const gridEl = document.getElementById("spotlight-players-grid");
       const stepBadge = document.getElementById("spotlight-step-badge");
+      const helperEl = document.getElementById("spotlight-helper-text");
+      const votesProgressBadge = document.getElementById("votes-progress-badge");
       document.getElementById("spotlight-round-num").textContent = room.round;
 
+      const alivePlayers = room.players.filter(p => p.alive);
+      const aliveUids = new Set(alivePlayers.map(p => p.uid));
+
       if (room.status === "clues") {
+        votesProgressBadge.classList.add("hidden");
         stepBadge.textContent = "1. Palpites";
         stepBadge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+        helperEl.textContent = "Clique em cima do nome de qualquer jogador para ver o histórico de dicas e votos dele.";
       } else if (room.status === "voting") {
+        closePlayerDossier();
+        const validVotesCount = Object.keys(room.votes || {}).filter(uid => aliveUids.has(uid)).length;
+        votesProgressBadge.textContent = `${validVotesCount}/${alivePlayers.length} votos`;
+        votesProgressBadge.classList.remove("hidden");
         stepBadge.textContent = "2. Votação";
         stepBadge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
+        helperEl.textContent = amIAlive
+          ? "Clique em cima do nome de quem você quer votar neste mesmo painel:"
+          : "Você foi eliminado e não pode votar. Veja os votos em tempo real:";
       } else {
+        closePlayerDossier();
+        votesProgressBadge.classList.add("hidden");
         stepBadge.textContent = "3. Encerrando";
         stepBadge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        helperEl.textContent = "Aguardando resolução da rodada...";
       }
 
-      const alivePlayers = room.players.filter(p => p.alive);
       const activeTurnUid = room.status === "clues" ? room.turnOrder[room.currentTurnIndex] : null;
+      const myVote = room.votes ? room.votes[currentUser.uid] : null;
 
       const cluesThisRound = {};
       room.clues
@@ -2494,6 +2704,7 @@
       const votesReceivedCount = {};
       const votedByMap = {};
       Object.entries(room.votes || {}).forEach(([voterUid, targetUid]) => {
+        if (!aliveUids.has(voterUid) || !aliveUids.has(targetUid)) return;
         votesReceivedCount[targetUid] = (votesReceivedCount[targetUid] || 0) + 1;
         const voter = room.players.find(p => p.uid === voterUid);
         if (voter) {
@@ -2505,9 +2716,49 @@
       gridEl.innerHTML = alivePlayers.map(p => {
         const isCurrentTurn = p.uid === activeTurnUid;
         const clueText = cluesThisRound[p.uid];
-        const hasVoted = Boolean(room.votes && room.votes[p.uid]);
         const received = votesReceivedCount[p.uid] || 0;
         const votersList = votedByMap[p.uid] || [];
+        const isMe = p.uid === currentUser.uid;
+        const isMySelectedVote = myVote === p.uid;
+        const canVoteThisPlayer = room.status === "voting" && amIAlive && !isMe;
+
+        if (room.status === "voting") {
+          const voterSubline = votersList.length > 0
+            ? `<span class="text-[10px] text-rose-300/95 block mt-0.5">Votado por: ${escapeHtml(votersList.join(", "))}</span>`
+            : `<span class="text-[10px] text-zinc-500 block mt-0.5">Nenhum voto ainda</span>`;
+
+          const actionBadge = isMySelectedVote
+            ? `<span class="text-[11px] font-extrabold text-rose-300 bg-rose-500/25 border border-rose-400/50 px-2 py-0.5 rounded-lg">✓ Seu Voto</span>`
+            : canVoteThisPlayer
+              ? `<span class="text-[11px] font-bold text-zinc-200 bg-zinc-800 group-hover:bg-rose-500/20 group-hover:text-rose-200 px-2 py-0.5 rounded-lg transition">Votar</span>`
+              : `<span class="text-[11px] font-semibold text-zinc-500 px-1.5">${isMe ? "Você" : "—"}</span>`;
+
+          return `
+            <div
+              ${canVoteThisPlayer ? `onclick="castVote('${p.uid}')"` : ""}
+              class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 border transition select-none ${
+                isMySelectedVote
+                  ? "bg-rose-950/45 border-rose-400 text-white"
+                  : canVoteThisPlayer
+                    ? "bg-zinc-900/90 border-zinc-800 hover:border-rose-400/60 hover:bg-zinc-900 cursor-pointer active:scale-[0.99]"
+                    : "bg-zinc-900/70 border-zinc-800/80"
+              }">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover flex-shrink-0">
+                <div class="min-w-0">
+                  <span class="text-xs font-bold text-white truncate block">${escapeHtml(p.name)} ${isMe ? "(Você)" : ""}</span>
+                  ${voterSubline}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <span class="text-xs font-extrabold ${received > 0 ? "text-rose-300 bg-rose-500/20 border border-rose-500/35" : "text-zinc-400 bg-zinc-800"} px-2 py-0.5 rounded-lg">
+                  ${received} ${received === 1 ? "voto" : "votos"}
+                </span>
+                ${actionBadge}
+              </div>
+            </div>
+          `;
+        }
 
         let statusTag = "";
         if (room.status === "clues") {
@@ -2518,38 +2769,31 @@
           } else {
             statusTag = `<span class="text-[11px] text-zinc-500">Aguardando vez</span>`;
           }
-        } else if (room.status === "voting") {
-          statusTag = `
-            <div class="flex items-center gap-1.5">
-              ${hasVoted ? `<span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Votou</span>` : `<span class="text-[10px] text-zinc-500">Não votou</span>`}
-              <span class="text-xs font-extrabold ${received > 0 ? "text-rose-300 bg-rose-500/20 border border-rose-500/35" : "text-zinc-400 bg-zinc-800"} px-2 py-0.5 rounded-lg">
-                ${received} ${received === 1 ? "voto" : "votos"}
-              </span>
-            </div>
-          `;
         } else {
           statusTag = clueText
             ? `<span class="text-xs font-semibold text-zinc-300">"${escapeHtml(clueText)}"</span>`
             : `<span class="text-[11px] text-zinc-500">—</span>`;
         }
 
-        const voterSubline = room.status === "voting" && votersList.length > 0
-          ? `<span class="text-[10px] text-rose-300/90 block mt-0.5">Votado por: ${escapeHtml(votersList.join(", "))}</span>`
-          : "";
+        const isDossierOpenForThis = selectedDossierUid === p.uid && room.status === "clues";
 
         return `
           <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 border transition ${
-            isCurrentTurn
-              ? "bg-indigo-950/40 border-indigo-500/60"
-              : "bg-zinc-900/90 border-zinc-800"
+            isDossierOpenForThis
+              ? "bg-indigo-950/60 border-indigo-400"
+              : isCurrentTurn
+                ? "bg-indigo-950/40 border-indigo-500/60"
+                : "bg-zinc-900/90 border-zinc-800"
           }">
-            <div class="flex items-center gap-2 min-w-0">
+            <button type="button" data-dossier-trigger="true"
+              onclick="openPlayerDossier('${p.uid}', this)"
+              title="Ver histórico de dicas e votos de ${escapeHtml(p.name)}"
+              class="flex items-center gap-2 min-w-0 text-left hover:text-indigo-300 transition rounded-lg py-0.5 pr-1 cursor-pointer">
               <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover flex-shrink-0">
-              <div class="min-w-0">
-                <span class="text-xs font-bold text-white truncate block">${escapeHtml(p.name)}</span>
-                ${voterSubline}
-              </div>
-            </div>
+              <span class="text-xs font-bold text-white hover:text-indigo-300 underline decoration-indigo-400/40 underline-offset-2 truncate">
+                ${escapeHtml(p.name)}
+              </span>
+            </button>
             <div class="flex-shrink-0">${statusTag}</div>
           </div>
         `;
@@ -2591,6 +2835,7 @@
 
       if (room.status === "lobby") {
         roleRevealCurrentlyOpen = false;
+        closePlayerDossier();
         document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
         showScreen("screen-lobby");
@@ -2664,6 +2909,7 @@
 
       if (room.status === "gameover") {
         roleRevealCurrentlyOpen = false;
+        closePlayerDossier();
         document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
         showScreen("screen-gameover");
@@ -2757,55 +3003,14 @@
         document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn || roleRevealCurrentlyOpen);
       }
 
-      renderCurrentRoundSpotlight(room);
+      renderCurrentRoundSpotlight(room, amIAlive);
 
       document.getElementById("phase-voting-area").classList.toggle("hidden", room.status !== "voting");
       document.getElementById("phase-mrwhite-guess-area").classList.toggle("hidden", room.status !== "mrwhite_guess");
 
       if (room.status === "voting") {
-        const alivePlayers = room.players.filter(p => p.alive);
-        const aliveUids = new Set(alivePlayers.map(p => p.uid));
-        const validVotesCount = Object.keys(room.votes).filter(uid => aliveUids.has(uid)).length;
-
-        document.getElementById("votes-progress-badge").textContent = `${validVotesCount}/${alivePlayers.length} votos`;
-
         const myVote = room.votes[currentUser.uid];
-        const optionsList = document.getElementById("voting-options-list");
-
-        if (!amIAlive) {
-          optionsList.innerHTML = `
-            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 text-center text-xs text-zinc-400">
-              Você foi eliminado e não pode votar. Acompanhe os votos no menu suspenso lateral.
-            </div>
-          `;
-          document.getElementById("voted-confirmation-msg").classList.add("hidden");
-        } else {
-          optionsList.innerHTML = alivePlayers.map(p => {
-            const isMe = p.uid === currentUser.uid;
-            const isSelected = myVote === p.uid;
-            return `
-              <button onclick="castVote('${p.uid}')" ${isMe ? "disabled" : ""}
-                class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl border text-left transition ${
-                  isSelected
-                    ? "bg-rose-500/20 border-rose-500 text-white"
-                    : isMe
-                      ? "bg-zinc-900/40 border-zinc-800/60 text-zinc-500 cursor-not-allowed"
-                      : "bg-zinc-900/90 border-zinc-800 hover:border-zinc-600 text-zinc-200"
-                }">
-                <div class="flex items-center gap-2.5">
-                  <img src="${p.photo}" class="w-6 h-6 rounded-full">
-                  <span class="text-xs font-semibold">${escapeHtml(p.name)} ${isMe ? "(Você)" : ""}</span>
-                </div>
-                <span class="text-xs font-bold ${isSelected ? "text-rose-400" : "text-zinc-500"}">
-                  ${isSelected ? "✓ Votado" : isMe ? "—" : "Votar"}
-                </span>
-              </button>
-            `;
-          }).join("");
-
-          document.getElementById("voted-confirmation-msg").classList.toggle("hidden", !myVote);
-        }
-
+        document.getElementById("voted-confirmation-msg").classList.toggle("hidden", !amIAlive || !myVote);
         document.getElementById("host-force-tally-box").classList.toggle("hidden", !isHost);
       }
 
@@ -2816,6 +3021,10 @@
           ? "Você foi eliminado pelos votos! Digite abaixo qual você acha que é a palavra dos Cidadãos Comuns para roubar a vitória (+6 pts):"
           : `Aguardando ${mrWhite ? mrWhite.name : "o Mr. White"} tentar adivinhar a palavra dos Cidadãos Comuns...`;
         document.getElementById("mrwhite-guess-form").classList.toggle("hidden", !amIMrWhite);
+      }
+
+      if (room.status === "clues" && selectedDossierUid) {
+        renderPlayerDossier(room);
       }
 
       renderCluesDropdown(room);
