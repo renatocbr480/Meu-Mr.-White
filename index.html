@@ -73,7 +73,7 @@
     <div id="role-reveal-card"
       class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-indigo-400/70 bg-gradient-to-b from-indigo-950/80 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl space-y-5">
       <div class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">
-        🎲 Papéis Escolhidos Aleatoriamente
+        🎲 Sorteio Realizado Aleatoriamente
       </div>
 
       <div id="role-reveal-emoji" class="text-6xl mx-auto">
@@ -81,7 +81,7 @@
       </div>
 
       <div class="space-y-1.5">
-        <span class="text-xs uppercase tracking-wider text-zinc-400 font-semibold block">Seu Papel na Partida</span>
+        <span id="role-reveal-kicker" class="text-xs uppercase tracking-wider text-zinc-400 font-semibold block">Seu Papel na Partida</span>
         <h2 id="role-reveal-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white">
           Cidadão Comum
         </h2>
@@ -169,46 +169,114 @@
       </div>
     </header>
 
-    <!-- TELA 1: LOGIN -->
-    <section id="screen-login" class="glass-card rounded-2xl p-6 shadow-2xl space-y-6">
-      <div class="text-center space-y-2">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 text-3xl mb-1">
-          🕵️‍♂️
-        </div>
-        <h2 class="text-2xl font-extrabold text-white">Descubra o Infiltrado</h2>
-        <p class="text-sm text-zinc-400 leading-relaxed">
-          Cidadãos Comuns recebem a mesma palavra, o <strong class="text-amber-400">Undercover</strong> recebe outra palavra parecida e o <strong class="text-indigo-400">Mr. White</strong> não recebe palavra.
-        </p>
-      </div>
-
-      <div class="space-y-3">
-        <button id="btn-google-login" onclick="loginWithGoogle()" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-zinc-100 text-zinc-900 font-semibold py-3 px-4 rounded-xl transition shadow-lg active:scale-[0.98]">
-          <svg class="w-5 h-5" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-          </svg>
-          Entrar com Google
-        </button>
-
-        <div class="relative flex py-1 items-center">
-          <div class="flex-grow border-t border-zinc-800"></div>
-          <span class="flex-shrink mx-3 text-xs text-zinc-500 uppercase tracking-wider">ou apelido rápido</span>
-          <div class="flex-grow border-t border-zinc-800"></div>
+    <!-- TELA 1: LOGIN + REGRAS DO JOGO -->
+    <section id="screen-login" class="space-y-4">
+      <div class="glass-card rounded-2xl p-6 shadow-2xl space-y-5">
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 text-3xl mb-1">
+            🕵️‍♂️
+          </div>
+          <h2 class="text-2xl font-extrabold text-white">Descubra o Infiltrado</h2>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Entre com sua conta ou escolha um apelido rápido para criar ou entrar em uma sala multiplayer.
+          </p>
         </div>
 
-        <div class="flex gap-2">
-          <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="16"
-            onkeydown="if(event.key==='Enter') loginAsGuest()"
-            class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none">
-          <button onclick="loginAsGuest()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-4 py-2.5 rounded-xl text-sm transition">
-            Entrar
+        <div class="space-y-2.5">
+          <!-- Botão Google -->
+          <button id="btn-google-login" onclick="loginWithGoogle()"
+            class="w-full flex items-center justify-center gap-3 bg-white hover:bg-zinc-100 text-zinc-900 font-semibold py-3 px-4 rounded-xl transition shadow-lg active:scale-[0.98]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            Entrar com Google
           </button>
+
+          <!-- Botão Apple -->
+          <button id="btn-apple-login" onclick="loginWithApple()"
+            class="w-full flex items-center justify-center gap-3 bg-zinc-950 hover:bg-zinc-900 text-white border border-zinc-700 font-semibold py-3 px-4 rounded-xl transition shadow-lg active:scale-[0.98]">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+            </svg>
+            Entrar com Apple
+          </button>
+
+          <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-zinc-800"></div>
+            <span class="flex-shrink mx-3 text-xs text-zinc-500 uppercase tracking-wider">ou apelido rápido</span>
+            <div class="flex-grow border-t border-zinc-800"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="16"
+              onkeydown="if(event.key==='Enter') loginAsGuest()"
+              class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none">
+            <button onclick="loginAsGuest()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-4 py-2.5 rounded-xl text-sm transition">
+              Entrar
+            </button>
+          </div>
         </div>
+
+        <p id="login-error" class="text-xs text-rose-400 text-center hidden"></p>
       </div>
 
-      <p id="login-error" class="text-xs text-rose-400 text-center hidden"></p>
+      <!-- EXPLICAÇÃO CLARA DAS REGRAS EMBAIXO DE TUDO -->
+      <div class="glass-card rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex items-center gap-2 border-b border-zinc-800 pb-2.5">
+          <span class="text-lg">📖</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-white leading-none">Como Jogar — Regras Claras</h3>
+            <span class="text-[11px] text-zinc-400">Leia rapidamente antes de entrar na sala</span>
+          </div>
+        </div>
+
+        <!-- Os 3 Papéis -->
+        <div class="space-y-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">1. Os Papéis Sorteados</span>
+          <div class="rounded-xl bg-zinc-900/90 border border-emerald-500/25 p-3 space-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-400">🛡️ Cidadão Comum</span>
+              <span class="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded">+2 pts por vitória</span>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              Todos os Cidadãos recebem a <strong>mesma palavra secreta</strong>. O objetivo é dar dicas sutis para provar que sabe a palavra e eliminar os infiltrados.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-zinc-900/90 border border-amber-500/25 p-3 space-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-400">🎭 Undercover</span>
+              <span class="text-[10px] font-bold bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded">+10 pts por vitória</span>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              Recebe uma <strong>palavra parecida</strong>, porém diferente da palavra dos Cidadãos (ex: <em>Café</em> e <em>Chá</em>). Deve se misturar e sobreviver até o fim.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-zinc-900/90 border border-indigo-500/25 p-3 space-y-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-400">🕵️‍♂️ Mr. White</span>
+              <span class="text-[10px] font-bold bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded">+6 pts por vitória</span>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              <strong>Não recebe palavra nenhuma.</strong> Precisa ouvir as dicas dos outros jogadores para fingir que sabe a palavra. Se for eliminado na votação, ganha <strong>1 chance de arriscar</strong> qual é a palavra dos Cidadãos para roubar a vitória!
+            </p>
+          </div>
+        </div>
+
+        <!-- Como funciona cada rodada -->
+        <div class="space-y-1.5 pt-1 border-t border-zinc-800/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">2. Passo a Passo da Rodada</span>
+          <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li><strong>Dicas em turnos:</strong> na sua vez, escreva uma palavra ou pista curta relacionada à sua palavra (sem entregá-la de cara).</li>
+            <li><strong>Votação:</strong> após todos darem dicas, todos votam em quem parece suspeito. O mais votado é eliminado (empate não elimina ninguém).</li>
+            <li><strong>Fim de Jogo:</strong> os <strong>Cidadãos vencem</strong> quando todos os infiltrados são eliminados. Os <strong>Infiltrados vencem</strong> se sobreviverem até restar apenas 1 Cidadão ou se o Mr. White acertar a palavra.</li>
+          </ol>
+        </div>
+      </div>
     </section>
 
     <!-- TELA 2: HOME (CRIAR OU ENTRAR EM SALA) -->
@@ -257,11 +325,25 @@
         </div>
       </div>
 
-      <!-- Configurações da Partida -->
-      <div id="host-settings" class="bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-zinc-300">Categoria das Palavras</span>
-          <select id="setting-category" onchange="updateRoomSettings()" class="bg-zinc-800 border border-zinc-700 text-xs text-white rounded-lg px-2.5 py-1.5 outline-none">
+      <!-- CONFIGURAÇÕES DETALHADAS DA PARTIDA -->
+      <div id="host-settings" class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-indigo-400 block">Configurações da Sala</span>
+            <h3 class="text-xs font-bold text-white">Papéis, Categoria e Identidade</h3>
+          </div>
+          <span id="host-settings-lock-badge" class="text-[10px] font-semibold text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded-full">
+            Anfitrião edita
+          </span>
+        </div>
+
+        <!-- Categoria -->
+        <div class="flex items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-2.5">
+          <div>
+            <span class="text-xs font-bold text-zinc-200 block">Categoria das Palavras</span>
+            <span class="text-[10px] text-zinc-500">Tema das palavras sorteadas</span>
+          </div>
+          <select id="setting-category" onchange="updateRoomSettings()" class="bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white rounded-lg px-2.5 py-1.5 outline-none">
             <option value="aleatorio">🎲 Aleatório</option>
             <option value="comidas">🍕 Comidas e Bebidas</option>
             <option value="lugares">🏖️ Lugares</option>
@@ -271,31 +353,84 @@
           </select>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-zinc-800/70">
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 space-y-1">
-            <label for="setting-mrwhite-count" class="text-[11px] font-bold text-indigo-300 block">
-              🕵️ Qtd. Mr. White
-            </label>
-            <input id="setting-mrwhite-count" type="number" min="1" max="5" value="1"
-              onchange="updateRoomSettings()"
-              class="w-full bg-zinc-950 border border-zinc-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none">
-            <span class="text-[10px] text-zinc-500 block">Sem palavra • +6 pts</span>
+        <!-- Controle com botões + e - de Mr. White e Undercover -->
+        <div class="space-y-2.5">
+          <!-- Mr. White -->
+          <div class="bg-zinc-950/80 border border-indigo-500/25 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">🕵️‍♂️</span>
+                <span class="text-xs font-extrabold text-indigo-300">Mr. White</span>
+                <span class="text-[10px] font-bold bg-indigo-500/15 text-indigo-300 px-1.5 py-0.5 rounded">+6 pts</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                Não recebe palavra. Precisa blefar e adivinhar a palavra se for eliminado.
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" id="btn-dec-mrwhite" onclick="adjustRoleCount('mrWhite', -1)"
+                class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-base flex items-center justify-center border border-zinc-700 transition">
+                −
+              </button>
+              <span id="display-mrwhite-count" class="w-7 text-center font-mono text-base font-extrabold text-white">1</span>
+              <button type="button" id="btn-inc-mrwhite" onclick="adjustRoleCount('mrWhite', 1)"
+                class="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-base flex items-center justify-center transition">
+                +
+              </button>
+            </div>
           </div>
 
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 space-y-1">
-            <label for="setting-undercover-count" class="text-[11px] font-bold text-amber-300 block">
-              🎭 Qtd. Outra Palavra
-            </label>
-            <input id="setting-undercover-count" type="number" min="0" max="5" value="0"
-              onchange="updateRoomSettings()"
-              class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none">
-            <span class="text-[10px] text-zinc-500 block">Undercover • +10 pts</span>
+          <!-- Undercover -->
+          <div class="bg-zinc-950/80 border border-amber-500/25 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">🎭</span>
+                <span class="text-xs font-extrabold text-amber-300">Undercover</span>
+                <span class="text-[10px] font-bold bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded">+10 pts</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                Recebe uma palavra parecida com a dos Cidadãos Comuns.
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" id="btn-dec-undercover" onclick="adjustRoleCount('undercover', -1)"
+                class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-base flex items-center justify-center border border-zinc-700 transition">
+                −
+              </button>
+              <span id="display-undercover-count" class="w-7 text-center font-mono text-base font-extrabold text-white">0</span>
+              <button type="button" id="btn-inc-undercover" onclick="adjustRoleCount('undercover', 1)"
+                class="w-8 h-8 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-black text-base flex items-center justify-center transition">
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Resumo dos Cidadãos Comuns -->
+          <div class="bg-zinc-950/60 border border-emerald-500/20 rounded-xl px-3 py-2 flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs">🛡️</span>
+              <span class="text-xs font-bold text-emerald-300">Cidadãos Comuns (+2 pts)</span>
+            </div>
+            <span id="display-civil-count" class="text-xs font-extrabold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
+              Automático
+            </span>
           </div>
         </div>
 
-        <p id="role-distribution-summary" class="text-[11px] text-zinc-400 bg-zinc-950/60 border border-zinc-800/70 rounded-lg px-2.5 py-1.5">
-          Distribuição: 1 Mr. White · 0 Undercover · Restante Cidadão Comum (+2 pts)
-        </p>
+        <!-- Opção: Saber quem é quem -->
+        <label for="setting-reveal-roles"
+          class="flex items-start justify-between gap-3 bg-zinc-950/85 border border-zinc-800 hover:border-indigo-500/40 rounded-xl p-3 cursor-pointer transition">
+          <div class="space-y-0.5">
+            <span class="text-xs font-extrabold text-white block">
+              👁️ Revelar papel ao jogador (Saber quem é quem)
+            </span>
+            <p id="reveal-roles-helper" class="text-[11px] text-zinc-400 leading-snug">
+              Marcado: cada jogador vê exatamente seu papel (Cidadão ou Undercover). Desmarcado: aparece apenas a palavra, sem saber se é Cidadão ou Undercover.
+            </p>
+          </div>
+          <input id="setting-reveal-roles" type="checkbox" checked onchange="updateRoomSettings()"
+            class="mt-0.5 w-5 h-5 accent-indigo-500 rounded cursor-pointer flex-shrink-0">
+        </label>
       </div>
 
       <!-- Lista de Jogadores -->
@@ -432,7 +567,7 @@
       <div id="secret-word-card" class="rounded-2xl p-4 bg-gradient-to-r from-indigo-950/75 via-zinc-900/95 to-violet-950/75 border-2 border-indigo-400/50 shadow-lg shadow-indigo-950/40 relative overflow-hidden">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <span class="text-[10px] uppercase tracking-widest text-indigo-300 font-extrabold block">Sua Palavra / Papel em Destaque</span>
+            <span id="secret-card-kicker" class="text-[10px] uppercase tracking-widest text-indigo-300 font-extrabold block">Sua Palavra / Papel em Destaque</span>
             <div id="secret-word-box" class="mt-1 flex items-center gap-2 flex-wrap">
               <span id="secret-word-text" class="text-xl sm:text-2xl font-black tracking-tight text-white">---</span>
               <span id="secret-role-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
@@ -880,6 +1015,11 @@
     let acknowledgedMatchRoleKey = null;
     let roleRevealCurrentlyOpen = false;
 
+    function isRoleIdentityRevealed(room) {
+      if (!room || !room.settings) return true;
+      return room.settings.revealRoles !== false;
+    }
+
     function syncRoleRevealFullscreen(room) {
       const overlay = document.getElementById("role-reveal-fullscreen");
       if (!overlay || !room || room.status !== "clues" || room.round !== 1) {
@@ -895,7 +1035,8 @@
         return false;
       }
 
-      const matchKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}`;
+      const revealRoles = isRoleIdentityRevealed(room);
+      const matchKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}_${revealRoles}`;
       if (acknowledgedMatchRoleKey === matchKey) {
         roleRevealCurrentlyOpen = false;
         overlay.classList.add("hidden");
@@ -903,29 +1044,42 @@
       }
 
       const emojiEl = document.getElementById("role-reveal-emoji");
+      const kickerEl = document.getElementById("role-reveal-kicker");
       const titleEl = document.getElementById("role-reveal-title");
       const descEl = document.getElementById("role-reveal-desc");
       const wordEl = document.getElementById("role-reveal-word");
 
       if (me.role === "mr_white") {
         emojiEl.textContent = "🕵️‍♂️";
+        kickerEl.textContent = "Seu Papel na Partida";
         titleEl.textContent = "MR. WHITE";
         titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-indigo-300";
-        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Você NÃO recebeu palavra secreta — improvise sem levantar suspeitas!";
+        descEl.textContent = "Os papéis foram escolhidos aleatoriamente. Você NÃO recebeu palavra secreta — improvise sem levantar suspeitas!";
         wordEl.textContent = "SEM PALAVRA";
         wordEl.className = "text-xl font-black tracking-wide text-indigo-400";
+      } else if (!revealRoles) {
+        // Modo em que o jogador NÃO sabe se é Cidadão Comum ou Undercover
+        emojiEl.textContent = "🔑";
+        kickerEl.textContent = "Palavra Sorteada Aleatoriamente";
+        titleEl.textContent = "Sua Palavra Secreta";
+        titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-white";
+        descEl.textContent = "Os papéis foram escolhidos aleatoriamente. Neste modo você vê apenas sua palavra — descubra durante o jogo se você é Cidadão Comum ou Undercover!";
+        wordEl.textContent = me.word || "---";
+        wordEl.className = "text-2xl font-black tracking-wide text-emerald-400";
       } else if (me.role === "undercover") {
         emojiEl.textContent = "🎭";
+        kickerEl.textContent = "Seu Papel na Partida";
         titleEl.textContent = "UNDERCOVER";
         titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-amber-300";
-        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Sua palavra é parecida com a dos Cidadãos Comuns, mas diferente!";
+        descEl.textContent = "Os papéis foram escolhidos aleatoriamente. Sua palavra é parecida com a dos Cidadãos Comuns, mas diferente!";
         wordEl.textContent = me.word || "---";
         wordEl.className = "text-2xl font-black tracking-wide text-amber-400";
       } else {
         emojiEl.textContent = "🛡️";
+        kickerEl.textContent = "Seu Papel na Partida";
         titleEl.textContent = "CIDADÃO COMUM";
         titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-emerald-300";
-        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Dê dicas da sua palavra e descubra quem está infiltrado!";
+        descEl.textContent = "Os papéis foram escolhidos aleatoriamente. Dê dicas da sua palavra e descubra quem está infiltrado!";
         wordEl.textContent = me.word || "---";
         wordEl.className = "text-2xl font-black tracking-wide text-emerald-400";
       }
@@ -940,7 +1094,8 @@
       if (room) {
         const me = room.players.find(p => p.uid === currentUser.uid);
         if (me) {
-          acknowledgedMatchRoleKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}`;
+          const revealRoles = isRoleIdentityRevealed(room);
+          acknowledgedMatchRoleKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}_${revealRoles}`;
         }
         lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
       }
@@ -1390,11 +1545,12 @@
             if (user) {
               await setLoggedUser({
                 uid: user.uid,
-                name: user.displayName || "Jogador",
+                name: user.displayName || (user.email ? user.email.split("@")[0] : "Jogador"),
                 photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
               });
             } else {
               document.getElementById("btn-google-login").classList.remove("hidden");
+              document.getElementById("btn-apple-login").classList.remove("hidden");
               showScreen("screen-login");
             }
           });
@@ -1434,6 +1590,26 @@
       }
     }
 
+    async function loginWithApple() {
+      SoundManager.init();
+      const errEl = document.getElementById("login-error");
+      errEl.classList.add("hidden");
+      if (!isFirebaseConfigured || !auth) {
+        errEl.textContent = "Para usar o Login da Apple, abra o arquivo via servidor/HTTPS e configure o Firebase.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      try {
+        const provider = new firebase.auth.OAuthProvider("apple.com");
+        provider.addScope("email");
+        provider.addScope("name");
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        errEl.textContent = "Erro ao conectar com Apple: " + (err.message || err);
+        errEl.classList.remove("hidden");
+      }
+    }
+
     async function loginAsGuest() {
       SoundManager.init();
       const input = document.getElementById("guest-name-input");
@@ -1451,6 +1627,7 @@
     async function setLoggedUser(userObj) {
       currentUser = userObj;
       document.getElementById("btn-google-login").classList.add("hidden");
+      document.getElementById("btn-apple-login").classList.add("hidden");
       document.getElementById("user-pill").classList.remove("hidden");
       document.getElementById("user-name").textContent = userObj.name;
       document.getElementById("user-avatar").src = userObj.photo;
@@ -1484,6 +1661,7 @@
       }
       document.getElementById("user-pill").classList.add("hidden");
       document.getElementById("btn-google-login").classList.remove("hidden");
+      document.getElementById("btn-apple-login").classList.remove("hidden");
       showScreen("screen-login");
     }
 
@@ -1524,7 +1702,8 @@
         settings: {
           category: "aleatorio",
           mrWhiteCount: 1,
-          undercoverCount: 0
+          undercoverCount: 0,
+          revealRoles: true
         },
         players: [
           {
@@ -1665,21 +1844,44 @@
       setTimeout(() => btn.textContent = "🔗 Copiar Link", 1800);
     }
 
+    async function adjustRoleCount(roleKey, delta) {
+      if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const settings = currentRoomData.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0, revealRoles: true };
+      const currentMrWhite = Number(settings.mrWhiteCount) || 1;
+      const currentUndercover = Number(settings.undercoverCount) || 0;
+
+      const nextMrWhite = roleKey === "mrWhite" ? currentMrWhite + delta : currentMrWhite;
+      const nextUndercover = roleKey === "undercover" ? currentUndercover + delta : currentUndercover;
+
+      const counts = normalizeRoleCounts(currentRoomData.players.length, nextMrWhite, nextUndercover);
+
+      await Store.updateRoom(currentRoomCode, {
+        settings: {
+          category: settings.category || "aleatorio",
+          mrWhiteCount: counts.mrWhiteCount,
+          undercoverCount: counts.undercoverCount,
+          revealRoles: settings.revealRoles !== false
+        }
+      });
+    }
+
     async function updateRoomSettings() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const settings = currentRoomData.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0, revealRoles: true };
       const category = document.getElementById("setting-category").value;
-      const rawMrWhite = document.getElementById("setting-mrwhite-count").value;
-      const rawUndercover = document.getElementById("setting-undercover-count").value;
-      const counts = normalizeRoleCounts(currentRoomData.players.length, rawMrWhite, rawUndercover);
-
-      document.getElementById("setting-mrwhite-count").value = counts.mrWhiteCount;
-      document.getElementById("setting-undercover-count").value = counts.undercoverCount;
+      const revealRoles = document.getElementById("setting-reveal-roles").checked;
+      const counts = normalizeRoleCounts(
+        currentRoomData.players.length,
+        settings.mrWhiteCount,
+        settings.undercoverCount
+      );
 
       await Store.updateRoom(currentRoomCode, {
         settings: {
           category,
           mrWhiteCount: counts.mrWhiteCount,
-          undercoverCount: counts.undercoverCount
+          undercoverCount: counts.undercoverCount,
+          revealRoles
         }
       });
     }
@@ -1710,11 +1912,13 @@
       const room = currentRoomData;
       if (!room || room.hostId !== currentUser.uid || room.players.length < 3) return;
 
+      const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0, revealRoles: true };
+
       let pool = [];
-      if (room.settings.category === "aleatorio") {
+      if (settings.category === "aleatorio") {
         Object.values(WORD_BANK).forEach(arr => pool.push(...arr));
       } else {
-        pool = WORD_BANK[room.settings.category] || WORD_BANK.comidas;
+        pool = WORD_BANK[settings.category] || WORD_BANK.comidas;
       }
       const pair = pool[Math.floor(Math.random() * pool.length)];
       const flip = Math.random() < 0.5;
@@ -1723,8 +1927,8 @@
 
       const counts = normalizeRoleCounts(
         room.players.length,
-        room.settings.mrWhiteCount,
-        room.settings.undercoverCount
+        settings.mrWhiteCount,
+        settings.undercoverCount
       );
 
       const shuffledIndices = room.players.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -2172,9 +2376,15 @@
       const me = room.players.find(p => p.uid === currentUser.uid);
       if (!me) return;
 
+      const revealRoles = isRoleIdentityRevealed(room);
+      const kickerEl = document.getElementById("secret-card-kicker");
       const textEl = document.getElementById("secret-word-text");
       const roleBadge = document.getElementById("secret-role-badge");
       const btn = document.getElementById("btn-toggle-secret");
+
+      kickerEl.textContent = (me.role === "mr_white" || revealRoles)
+        ? "Sua Palavra / Papel em Destaque"
+        : "Sua Palavra Secreta em Destaque";
 
       if (!secretRevealed) {
         textEl.textContent = "••••••••";
@@ -2183,22 +2393,29 @@
         btn.textContent = "👁️ Mostrar";
       } else {
         btn.textContent = "🙈 Esconder";
-        roleBadge.classList.remove("hidden");
         if (me.role === "mr_white") {
           textEl.textContent = "MR. WHITE (Sem Palavra)";
           textEl.className = "text-lg sm:text-xl font-black text-indigo-300";
           roleBadge.textContent = "Mr. White";
           roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+          roleBadge.classList.remove("hidden");
+        } else if (!revealRoles) {
+          // Modo sem saber se é Cidadão ou Undercover: mostra apenas a palavra
+          textEl.textContent = me.word;
+          textEl.className = "text-xl sm:text-2xl font-black text-emerald-300";
+          roleBadge.classList.add("hidden");
         } else if (me.role === "undercover") {
           textEl.textContent = me.word;
           textEl.className = "text-xl sm:text-2xl font-black text-amber-300";
           roleBadge.textContent = "Undercover";
           roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40";
+          roleBadge.classList.remove("hidden");
         } else {
           textEl.textContent = me.word;
           textEl.className = "text-xl sm:text-2xl font-black text-emerald-300";
           roleBadge.textContent = "Cidadão Comum";
           roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          roleBadge.classList.remove("hidden");
         }
       }
     }
@@ -2370,7 +2587,7 @@
 
     function renderRoomState(room) {
       const isHost = room.hostId === currentUser.uid;
-      const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0 };
+      const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0, revealRoles: true };
 
       if (room.status === "lobby") {
         roleRevealCurrentlyOpen = false;
@@ -2386,20 +2603,34 @@
           settings.undercoverCount
         );
 
+        const totalPlayers = Math.max(3, room.players.length);
         const catSelect = document.getElementById("setting-category");
-        const mwInput = document.getElementById("setting-mrwhite-count");
-        const ucInput = document.getElementById("setting-undercover-count");
+        const revealCheckbox = document.getElementById("setting-reveal-roles");
+        const lockBadge = document.getElementById("host-settings-lock-badge");
 
-        catSelect.value = settings.category;
-        mwInput.value = counts.mrWhiteCount;
-        ucInput.value = counts.undercoverCount;
+        catSelect.value = settings.category || "aleatorio";
+        revealCheckbox.checked = settings.revealRoles !== false;
 
         catSelect.disabled = !isHost;
-        mwInput.disabled = !isHost;
-        ucInput.disabled = !isHost;
+        revealCheckbox.disabled = !isHost;
+        lockBadge.textContent = isHost ? "Você é o anfitrião" : "Somente anfitrião altera";
 
-        document.getElementById("role-distribution-summary").textContent =
-          `Distribuição para ${room.players.length} jogador(es): ${counts.mrWhiteCount} Mr. White (+6) · ${counts.undercoverCount} Undercover (+10) · ${counts.civilCount} Civil (+2)`;
+        document.getElementById("display-mrwhite-count").textContent = counts.mrWhiteCount;
+        document.getElementById("display-undercover-count").textContent = counts.undercoverCount;
+        document.getElementById("display-civil-count").textContent =
+          room.players.length >= 3
+            ? `${counts.civilCount} ${counts.civilCount === 1 ? "jogador" : "jogadores"}`
+            : `Restante (mín. 1)`;
+
+        const decMwBtn = document.getElementById("btn-dec-mrwhite");
+        const incMwBtn = document.getElementById("btn-inc-mrwhite");
+        const decUcBtn = document.getElementById("btn-dec-undercover");
+        const incUcBtn = document.getElementById("btn-inc-undercover");
+
+        decMwBtn.disabled = !isHost || counts.mrWhiteCount <= 1;
+        incMwBtn.disabled = !isHost || (counts.mrWhiteCount + counts.undercoverCount >= totalPlayers - 1);
+        decUcBtn.disabled = !isHost || counts.undercoverCount <= 0;
+        incUcBtn.disabled = !isHost || (counts.mrWhiteCount + counts.undercoverCount >= totalPlayers - 1);
 
         const listEl = document.getElementById("lobby-players-list");
         listEl.innerHTML = room.players.map(p => {
