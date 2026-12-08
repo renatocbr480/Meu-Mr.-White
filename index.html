@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mr. White Online - Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(63, 63, 70, 0.5);
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    .pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Container Principal -->
+  <div id="app" class="w-full max-w-md mx-auto space-y-4">
+    
+    <!-- Cabeçalho Fixo -->
+    <header class="flex items-center justify-between px-2 py-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 font-extrabold text-white text-lg">
+          W
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight leading-none text-white">Mr. White</h1>
+          <span id="connection-badge" class="text-[11px] font-medium text-emerald-400 flex items-center gap-1 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Conectando...
+          </span>
+        </div>
+      </div>
+
+      <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
+        <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
+        <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
+        <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
+      </div>
+    </header>
+
+    <!-- TELA 1: LOGIN -->
+    <section id="screen-login" class="glass-card rounded-2xl p-6 shadow-2xl space-y-6 hidden">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 text-3xl mb-1">
+          🕵️‍♂️
+        </div>
+        <h2 class="text-2xl font-extrabold text-white">Descubra o Infiltrado</h2>
+        <p class="text-sm text-zinc-400 leading-relaxed">
+          Todos recebem a mesma palavra, exceto o <strong class="text-indigo-400">Mr. White</strong>. Dê dicas sutis, analise os registros e elimine o impostor.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <button id="btn-google-login" onclick="loginWithGoogle()" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-zinc-100 text-zinc-900 font-semibold py-3 px-4 rounded-xl transition shadow-lg active:scale-[0.98]">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          Entrar com Google
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-zinc-800"></div>
+          <span class="flex-shrink mx-3 text-xs text-zinc-500 uppercase tracking-wider">ou apelido rápido</span>
+          <div class="flex-grow border-t border-zinc-800"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="16"
+            onkeydown="if(event.key==='Enter') loginAsGuest()"
+            class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none">
+          <button onclick="loginAsGuest()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-4 py-2.5 rounded-xl text-sm transition">
+            Entrar
+          </button>
+        </div>
+      </div>
+
+      <p id="login-error" class="text-xs text-rose-400 text-center hidden"></p>
+    </section>
+
+    <!-- TELA 2: HOME (CRIAR OU ENTRAR EM SALA) -->
+    <section id="screen-home" class="glass-card rounded-2xl p-6 shadow-2xl space-y-5 hidden">
+      <div class="space-y-1">
+        <h2 class="text-xl font-bold text-white">Pronto para jogar?</h2>
+        <p class="text-xs text-zinc-400">Crie uma sala para seus amigos ou digite o código de uma existente.</p>
+      </div>
+
+      <button onclick="createRoom()" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-indigo-600/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+        <span>+ Criar Nova Sala</span>
+      </button>
+
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t border-zinc-800"></div>
+        <span class="flex-shrink mx-3 text-xs text-zinc-500 uppercase">Entrar com Código</span>
+        <div class="flex-grow border-t border-zinc-800"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <input id="room-code-input" type="text" placeholder="EX: ABCD" maxlength="6"
+          onkeydown="if(event.key==='Enter') joinRoomByInput()"
+          class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-center font-mono text-lg uppercase tracking-widest text-white placeholder-zinc-600 outline-none">
+        <button onclick="joinRoomByInput()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold px-6 py-3 rounded-xl transition">
+          Entrar
+        </button>
+      </div>
+
+      <p id="home-error" class="text-xs text-rose-400 text-center hidden"></p>
+    </section>
+
+    <!-- TELA 3: LOBBY DA SALA -->
+    <section id="screen-lobby" class="glass-card rounded-2xl p-5 shadow-2xl space-y-5 hidden">
+      <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl p-3.5">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-zinc-400 block">Código da Sala</span>
+          <span id="lobby-room-code" class="font-mono text-2xl font-extrabold text-indigo-400 tracking-widest">----</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="copyRoomLink()" id="btn-copy-code" class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-2 rounded-lg text-zinc-200 transition">
+            🔗 Copiar Link
+          </button>
+          <button onclick="leaveRoom()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold px-3 py-2 rounded-lg transition">
+            Sair
+          </button>
+        </div>
+      </div>
+
+      <!-- Configurações (Apenas Anfitrião edita) -->
+      <div id="host-settings" class="bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-300">Categoria das Palavras</span>
+          <select id="setting-category" onchange="updateRoomSettings()" class="bg-zinc-800 border border-zinc-700 text-xs text-white rounded-lg px-2.5 py-1.5 outline-none">
+            <option value="aleatorio">🎲 Aleatório</option>
+            <option value="comidas">🍕 Comidas e Bebidas</option>
+            <option value="lugares">🏖️ Lugares</option>
+            <option value="objetos">📱 Objetos</option>
+            <option value="animais">🦁 Animais</option>
+            <option value="cultura">🎬 Filmes e Jogos</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-zinc-300 block">Incluir Undercover?</span>
+            <span class="text-[10px] text-zinc-500">Recebe uma palavra parecida (mín. 4 jogadores)</span>
+          </div>
+          <input id="setting-undercover" type="checkbox" onchange="updateRoomSettings()" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+        </div>
+      </div>
+
+      <!-- Lista de Jogadores -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Jogadores (<span id="lobby-player-count">0</span>)
+          </span>
+          <button id="btn-add-bot" onclick="addTestBot()" class="text-[11px] bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-medium transition hidden">
+            + Bot Teste
+          </button>
+        </div>
+
+        <div id="lobby-players-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <div id="lobby-host-actions" class="hidden pt-1">
+        <button onclick="startGame()" id="btn-start-game" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
+          Iniciar Partida (Mín. 3 jogadores)
+        </button>
+      </div>
+      <p id="lobby-waiting-msg" class="text-xs text-center text-zinc-400 hidden">
+        Aguardando o anfitrião iniciar a partida...
+      </p>
+    </section>
+
+    <!-- TELA 4: PARTIDA ATIVA -->
+    <section id="screen-game" class="space-y-3.5 hidden">
+      
+      <!-- Barra Superior da Partida -->
+      <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-2.5 py-1 rounded-lg">
+            Rodada <span id="game-round-num">1</span>
+          </span>
+          <span id="game-phase-label" class="text-xs font-medium text-zinc-300">Fase de Dicas</span>
+        </div>
+        <button onclick="leaveRoom()" class="text-xs text-zinc-500 hover:text-rose-400 font-medium">Sair</button>
+      </div>
+
+      <!-- Cartão da Palavra Secreta -->
+      <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold block">Sua Identidade / Palavra</span>
+            <div id="secret-word-box" class="mt-1 flex items-center gap-2">
+              <span id="secret-word-text" class="text-xl font-extrabold tracking-tight text-white">••••••••</span>
+              <span id="secret-role-badge" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
+            </div>
+          </div>
+          <button onclick="toggleSecretVisibility()" id="btn-toggle-secret" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold px-3 py-2 rounded-xl border border-zinc-700 transition">
+            👁️ Mostrar
+          </button>
+        </div>
+      </div>
+
+      <!-- AVISO DE ESPECTADOR (Aparece apenas para quem já foi eliminado) -->
+      <div id="spectator-banner" class="hidden bg-rose-950/50 border border-rose-500/40 rounded-2xl p-4 text-center space-y-1">
+        <span class="inline-block text-xs font-bold uppercase tracking-wider text-rose-400">👻 Você foi eliminado da partida</span>
+        <p class="text-xs text-zinc-300">Você não participa mais das dicas nem das votações desta partida, mas pode acompanhar tudo ao vivo por aqui.</p>
+      </div>
+
+      <!-- ÁREA DINÂMICA: FASE DE DICAS -->
+      <div id="phase-clues-area" class="glass-card rounded-2xl p-4 space-y-4 hidden">
+        <div id="turn-indicator-box" class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div id="turn-avatar-ring" class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white">
+              ?
+            </div>
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-zinc-400 block">Vez de digitar a dica</span>
+              <span id="turn-player-name" class="text-sm font-bold text-white">Carregando...</span>
+            </div>
+          </div>
+          <span id="turn-status-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">
+            Aguardando
+          </span>
+        </div>
+
+        <!-- Input do jogador da vez (Oculto para eliminados) -->
+        <div id="my-clue-input-box" class="hidden space-y-2">
+          <label class="text-xs text-indigo-300 font-medium block">
+            Sua vez! Digite uma palavra ou pista curta relacionada ao seu termo:
+          </label>
+          <div class="flex gap-2">
+            <input id="clue-input" type="text" placeholder="Ex: Gelado, Redondo, Praia..." maxlength="28"
+              onkeydown="if(event.key==='Enter') submitClue()"
+              class="flex-1 bg-zinc-950 border border-indigo-500/60 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <button onclick="submitClue()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition">
+              Enviar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ÁREA DINÂMICA: FASE DE VOTAÇÃO -->
+      <div id="phase-voting-area" class="glass-card rounded-2xl p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">🗳️ Hora da Votação</h3>
+            <p class="text-xs text-zinc-400">Quem você acha que é o Mr. White (ou Undercover)?</p>
+          </div>
+          <span id="votes-progress-badge" class="text-xs font-bold bg-zinc-800 text-zinc-300 px-2.5 py-1 rounded-lg">
+            0/0 votos
+          </span>
+        </div>
+
+        <!-- Opções de voto (Apenas para quem ainda está EM JOGO) -->
+        <div id="voting-options-list" class="grid grid-cols-1 gap-2 pt-1">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <p id="voted-confirmation-msg" class="hidden text-xs text-emerald-400 font-medium text-center py-2">
+          ✓ Seu voto foi registrado! Aguardando os demais jogadores ativos...
+        </p>
+
+        <div id="host-force-tally-box" class="hidden pt-1">
+          <button onclick="tallyVotes()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-semibold py-2.5 rounded-xl border border-zinc-700 transition">
+            Encerrar Votação Agora (Anfitrião)
+          </button>
+        </div>
+      </div>
+
+      <!-- ÁREA DINÂMICA: CHUTE DO MR. WHITE -->
+      <div id="phase-mrwhite-guess-area" class="glass-card rounded-2xl p-5 border-amber-500/40 space-y-3 hidden">
+        <div class="text-center space-y-1">
+          <span class="inline-block bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full">
+            Última Chance!
+          </span>
+          <h3 class="text-base font-bold text-white">O Mr. White foi descoberto!</h3>
+          <p id="mrwhite-guess-desc" class="text-xs text-zinc-300">
+            Se ele acertar a palavra secreta dos Civis agora, ele vence a partida!
+          </p>
+        </div>
+
+        <div id="mrwhite-guess-form" class="hidden space-y-2 pt-1">
+          <input id="mrwhite-guess-input" type="text" placeholder="Qual é a palavra dos Civis?"
+            onkeydown="if(event.key==='Enter') submitMrWhiteGuess()"
+            class="w-full bg-zinc-950 border border-amber-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+          <button onclick="submitMrWhiteGuess()" class="w-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold py-2.5 rounded-xl text-sm transition">
+            Arriscar Palavra
+          </button>
+        </div>
+      </div>
+
+      <!-- MENU SUSPENSO 1: REGISTRO DE DICAS POR RODADA -->
+      <details open class="glass-card rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/40 transition">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📝</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Registro de Dicas</span>
+            <span id="clues-count-badge" class="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-semibold">0</span>
+          </div>
+          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <div id="clues-history-container" class="px-3.5 pb-3.5 pt-1 border-t border-zinc-800/70 space-y-3 max-h-64 overflow-y-auto">
+          <p class="text-xs text-zinc-500 italic py-2">Nenhuma dica registrada ainda.</p>
+        </div>
+      </details>
+
+      <!-- MENU SUSPENSO 2: REGISTRO DE VOTOS -->
+      <details open class="glass-card rounded-2xl overflow-hidden group">
+        <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/40 transition">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📊</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Registro de Votos</span>
+            <span id="votes-history-badge" class="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-semibold">0</span>
+          </div>
+          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <div id="votes-history-container" class="px-3.5 pb-3.5 pt-1 border-t border-zinc-800/70 space-y-2.5 max-h-60 overflow-y-auto">
+          <p class="text-xs text-zinc-500 italic py-2">Nenhum voto registrado ainda.</p>
+        </div>
+      </details>
+
+      <!-- LISTAS SEPARADAS: EM JOGO vs ELIMINADOS (ESPECTADORES) -->
+      <div class="glass-card rounded-2xl p-3.5 space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Em Jogo (<span id="alive-count">0</span>)
+            </span>
+          </div>
+          <div id="game-alive-list" class="flex flex-wrap gap-1.5">
+            <!-- Chips dos jogadores ativos -->
+          </div>
+        </div>
+
+        <div id="eliminated-section" class="pt-2.5 border-t border-zinc-800/80 hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+              <span>👻</span>
+              Eliminados / Espectadores (<span id="eliminated-count">0</span>)
+            </span>
+          </div>
+          <div id="game-eliminated-list" class="flex flex-wrap gap-1.5">
+            <!-- Chips dos jogadores eliminados -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TELA 5: RESULTADO FINAL -->
+    <section id="screen-gameover" class="glass-card rounded-2xl p-6 shadow-2xl space-y-5 text-center hidden">
+      <div class="space-y-2">
+        <div id="gameover-emoji" class="text-5xl">🏆</div>
+        <h2 id="gameover-title" class="text-2xl font-extrabold text-white">Fim de Jogo!</h2>
+        <p id="gameover-subtitle" class="text-sm text-zinc-300"></p>
+      </div>
+
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 space-y-2 text-left">
+        <div class="flex justify-between text-xs">
+          <span class="text-zinc-400">Palavra dos Civis:</span>
+          <span id="reveal-civil-word" class="font-bold text-emerald-400">---</span>
+        </div>
+        <div id="reveal-undercover-row" class="flex justify-between text-xs hidden">
+          <span class="text-zinc-400">Palavra do Undercover:</span>
+          <span id="reveal-undercover-word" class="font-bold text-amber-400">---</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-left">
+        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Papéis dos Jogadores</span>
+        <div id="gameover-roles-list" class="space-y-1.5">
+          <!-- Lista final -->
+        </div>
+      </div>
+
+      <div id="gameover-host-actions" class="hidden pt-2">
+        <button onclick="resetToLobby()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
+          Jogar Novamente (Voltar ao Lobby)
+        </button>
+      </div>
+      <p id="gameover-waiting-msg" class="text-xs text-zinc-400 hidden">
+        Aguardando o anfitrião reiniciar a sala...
+      </p>
+    </section>
+
+  </div>
+
+  <!-- Firebase SDKs (Compat para rodar direto no navegador sem build) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURAÇÃO DO FIREBASE (MESMO PROJETO DO MINHA ADEDONHA)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCWrA3axgkVdb4W0oH_7BubIvM9P5zgUeY",
+      authDomain: "jogo-abc-e1d09.firebaseapp.com",
+      projectId: "jogo-abc-e1d09",
+      storageBucket: "jogo-abc-e1d09.firebasestorage.app",
+      messagingSenderId: "833694130926",
+      appId: "1:833694130926:web:f6bf540fd2e8e7345a89ff",
+      measurementId: "G-QGWTPPQ2Q6"
+    };
+
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+    let auth = null;
+    let db = null;
+
+    if (isFirebaseConfigured) {
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.firestore();
+    }
+
+    // =========================================================================
+    // 2. BANCO DE PALAVRAS (PARES: [CIVIL, UNDERCOVER])
+    // =========================================================================
+    const WORD_BANK = {
+      comidas: [
+        ["Pizza", "Esfiha"], ["Café", "Chá"], ["Hambúrguer", "Cachorro-quente"],
+        ["Sorvete", "Açaí"], ["Chocolate", "Brigadeiro"], ["Arroz", "Macarrão"],
+        ["Suco de Laranja", "Refrigerante"], ["Pão de Queijo", "Coxinha"],
+        ["Bolo", "Torta"], ["Melancia", "Melão"]
+      ],
+      lugares: [
+        ["Praia", "Piscina"], ["Cinema", "Teatro"], ["Hospital", "Farmácia"],
+        ["Escola", "Faculdade"], ["Shopping", "Feira Livre"], ["Aeroporto", "Rodoviária"],
+        ["Academia", "Parque"], ["Padaria", "Supermercado"], ["Biblioteca", "Livraria"],
+        ["Hotel", "Acampamento"]
+      ],
+      objetos: [
+        ["Celular", "Tablet"], ["Relógio", "Pulseira"], ["Cadeira", "Poltrona"],
+        ["Óculos", "Lente de Contato"], ["Chave", "Cadeado"], ["Guarda-chuva", "Capa de Chuva"],
+        ["Travesseiro", "Almofada"], ["Escova de Dentes", "Fio Dental"], ["Espelho", "Vidro"],
+        ["Mochila", "Mala"]
+      ],
+      animais: [
+        ["Cachorro", "Lobo"], ["Gato", "Tigre"], ["Águia", "Coruja"],
+        ["Tubarão", "Baleia"], ["Abelha", "Vespa"], ["Cavalo", "Zebra"],
+        ["Pinguim", "Pato"], ["Jacaré", "Cobra"], ["Formiga", "Cupim"],
+        ["Leão", "Onça"]
+      ],
+      cultura: [
+        ["Futebol", "Futsal"], ["YouTube", "TikTok"], ["Netflix", "Cinema"],
+        ["Violão", "Guitarra"], ["Xadrez", "Damas"], ["Homem-Aranha", "Batman"],
+        ["WhatsApp", "Instagram"], ["Harry Potter", "Senhor dos Anéis"],
+        ["Videogame", "Computador"], ["Carnaval", "Festa Junina"]
+      ]
+    };
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL E ABSTRAÇÃO DE BANCO EM TEMPO REAL
+    // =========================================================================
+    let currentUser = null;
+    let currentRoomCode = null;
+    let currentRoomData = null;
+    let unsubscribeRoom = null;
+    let secretRevealed = false;
+    let botTimer = null;
+
+    // Coleção separada ("mrwhite_rooms") para não misturar com as salas da Adedonha
+    const Store = {
+      async getRoom(code) {
+        if (isFirebaseConfigured) {
+          const snap = await db.collection("mrwhite_rooms").doc(code).get();
+          return snap.exists ? snap.data() : null;
+        }
+        const raw = localStorage.getItem("mrwhite_room_" + code);
+        return raw ? JSON.parse(raw) : null;
+      },
+      async setRoom(code, data) {
+        if (isFirebaseConfigured) {
+          await db.collection("mrwhite_rooms").doc(code).set(data);
+        } else {
+          localStorage.setItem("mrwhite_room_" + code, JSON.stringify(data));
+          window.dispatchEvent(new Event("local-room-update"));
+        }
+      },
+      async updateRoom(code, partial) {
+        if (isFirebaseConfigured) {
+          await db.collection("mrwhite_rooms").doc(code).update(partial);
+        } else {
+          const current = await this.getRoom(code);
+          if (!current) return;
+          const updated = { ...current, ...partial };
+          localStorage.setItem("mrwhite_room_" + code, JSON.stringify(updated));
+          window.dispatchEvent(new Event("local-room-update"));
+        }
+      },
+      listenRoom(code, callback) {
+        if (isFirebaseConfigured) {
+          return db.collection("mrwhite_rooms").doc(code).onSnapshot(snap => {
+            callback(snap.exists ? snap.data() : null);
+          });
+        } else {
+          const handler = () => {
+            const raw = localStorage.getItem("mrwhite_room_" + code);
+            callback(raw ? JSON.parse(raw) : null);
+          };
+          window.addEventListener("storage", (e) => {
+            if (e.key === "mrwhite_room_" + code) handler();
+          });
+          window.addEventListener("local-room-update", handler);
+          handler();
+          return () => {
+            window.removeEventListener("local-room-update", handler);
+          };
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. INICIALIZAÇÃO E AUTENTICAÇÃO
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      const badge = document.getElementById("connection-badge");
+      if (isFirebaseConfigured) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online (Firebase)`;
+        auth.onAuthStateChanged(async user => {
+          if (user) {
+            await setLoggedUser({
+              uid: user.uid,
+              name: user.displayName || "Jogador",
+              photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
+            });
+          } else {
+            document.getElementById("btn-google-login").classList.remove("hidden");
+            showScreen("screen-login");
+          }
+        });
+      } else {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Modo Teste Local`;
+        const saved = sessionStorage.getItem("mrwhite_guest_user");
+        if (saved) {
+          setLoggedUser(JSON.parse(saved));
+        } else {
+          showScreen("screen-login");
+        }
+      }
+    });
+
+    async function loginWithGoogle() {
+      const errEl = document.getElementById("login-error");
+      errEl.classList.add("hidden");
+      if (!isFirebaseConfigured) {
+        errEl.textContent = "Para usar o Login do Google, preencha o objeto firebaseConfig no código.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        errEl.textContent = "Erro ao conectar com Google: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    async function loginAsGuest() {
+      const input = document.getElementById("guest-name-input");
+      const name = input.value.trim() || "Jogador " + Math.floor(100 + Math.random() * 900);
+      const uid = "guest_" + Math.random().toString(36).substring(2, 9);
+      const userObj = {
+        uid,
+        name,
+        photo: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`
+      };
+      sessionStorage.setItem("mrwhite_guest_user", JSON.stringify(userObj));
+      await setLoggedUser(userObj);
+    }
+
+    async function setLoggedUser(userObj) {
+      currentUser = userObj;
+      document.getElementById("btn-google-login").classList.add("hidden");
+      document.getElementById("user-pill").classList.remove("hidden");
+      document.getElementById("user-name").textContent = userObj.name;
+      document.getElementById("user-avatar").src = userObj.photo;
+
+      const urlRoom = new URLSearchParams(window.location.search).get("sala");
+      if (urlRoom && !currentRoomCode) {
+        await joinRoomByCode(urlRoom);
+      } else {
+        showScreen("screen-home");
+      }
+    }
+
+    async function logout() {
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomCode = null;
+      currentRoomData = null;
+      currentUser = null;
+      sessionStorage.removeItem("mrwhite_guest_user");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("sala");
+      window.history.replaceState({}, "", url);
+      if (isFirebaseConfigured && auth.currentUser) {
+        await auth.signOut();
+      }
+      document.getElementById("user-pill").classList.add("hidden");
+      document.getElementById("btn-google-login").classList.remove("hidden");
+      showScreen("screen-login");
+    }
+
+    function showScreen(screenId) {
+      ["screen-login", "screen-home", "screen-lobby", "screen-game", "screen-gameover"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(screenId).classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 5. GERENCIAMENTO DE SALAS (LOBBY)
+    // =========================================================================
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    async function createRoom() {
+      const code = generateRoomCode();
+      const roomData = {
+        code,
+        hostId: currentUser.uid,
+        status: "lobby",
+        settings: {
+          category: "aleatorio",
+          includeUndercover: false
+        },
+        players: [
+          {
+            uid: currentUser.uid,
+            name: currentUser.name,
+            photo: currentUser.photo,
+            role: null,
+            word: null,
+            alive: true,
+            isBot: false
+          }
+        ],
+        round: 1,
+        turnOrder: [],
+        currentTurnIndex: 0,
+        clues: [],
+        votes: {},
+        voteHistory: [],
+        winnerTeam: null,
+        winReason: "",
+        civilWord: "",
+        undercoverWord: ""
+      };
+      await Store.setRoom(code, roomData);
+      enterRoom(code);
+    }
+
+    async function joinRoomByInput() {
+      const input = document.getElementById("room-code-input");
+      await joinRoomByCode(input.value);
+    }
+
+    async function joinRoomByCode(rawCode) {
+      const code = String(rawCode || "").trim().toUpperCase();
+      const errEl = document.getElementById("home-error");
+      errEl.classList.add("hidden");
+
+      if (code.length < 4) {
+        errEl.textContent = "Digite um código válido.";
+        errEl.classList.remove("hidden");
+        showScreen("screen-home");
+        return;
+      }
+
+      const room = await Store.getRoom(code);
+      if (!room) {
+        errEl.textContent = "Sala não encontrada. Verifique o código.";
+        errEl.classList.remove("hidden");
+        showScreen("screen-home");
+        return;
+      }
+
+      const alreadyIn = room.players.some(p => p.uid === currentUser.uid);
+      if (!alreadyIn) {
+        if (room.status !== "lobby") {
+          errEl.textContent = "Esta partida já está em andamento.";
+          errEl.classList.remove("hidden");
+          showScreen("screen-home");
+          return;
+        }
+        room.players.push({
+          uid: currentUser.uid,
+          name: currentUser.name,
+          photo: currentUser.photo,
+          role: null,
+          word: null,
+          alive: true,
+          isBot: false
+        });
+        await Store.updateRoom(code, { players: room.players });
+      }
+
+      enterRoom(code);
+    }
+
+    function enterRoom(code) {
+      currentRoomCode = code;
+      const url = new URL(window.location.href);
+      url.searchParams.set("sala", code);
+      window.history.replaceState({}, "", url);
+
+      if (unsubscribeRoom) unsubscribeRoom();
+      unsubscribeRoom = Store.listenRoom(code, (data) => {
+        if (!data) {
+          leaveRoom();
+          return;
+        }
+        currentRoomData = data;
+        renderRoomState(data);
+      });
+    }
+
+    async function leaveRoom() {
+      clearTimeout(botTimer);
+      if (unsubscribeRoom) unsubscribeRoom();
+      if (currentRoomCode && currentRoomData && currentUser) {
+        const updatedPlayers = currentRoomData.players.filter(p => p.uid !== currentUser.uid);
+        if (updatedPlayers.length > 0) {
+          const newHost = currentRoomData.hostId === currentUser.uid ? updatedPlayers[0].uid : currentRoomData.hostId;
+          await Store.updateRoom(currentRoomCode, { players: updatedPlayers, hostId: newHost });
+        }
+      }
+      currentRoomCode = null;
+      currentRoomData = null;
+      secretRevealed = false;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("sala");
+      window.history.replaceState({}, "", url);
+      showScreen("screen-home");
+    }
+
+    async function copyRoomLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("sala", currentRoomCode);
+      const btn = document.getElementById("btn-copy-code");
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        btn.textContent = "✓ Link Copiado!";
+      } catch (e) {
+        prompt("Copie o link da sala:", url.toString());
+      }
+      setTimeout(() => btn.textContent = "🔗 Copiar Link", 1800);
+    }
+
+    async function updateRoomSettings() {
+      if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const category = document.getElementById("setting-category").value;
+      const includeUndercover = document.getElementById("setting-undercover").checked;
+      await Store.updateRoom(currentRoomCode, {
+        settings: { category, includeUndercover }
+      });
+    }
+
+    async function addTestBot() {
+      if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const botNames = ["Lucas (Bot)", "Mariana (Bot)", "Pedro (Bot)", "Ana (Bot)", "Rafael (Bot)", "Carla (Bot)"];
+      const usedNames = currentRoomData.players.map(p => p.name);
+      const nextName = botNames.find(n => !usedNames.includes(n)) || `Bot ${currentRoomData.players.length + 1}`;
+      const botUid = "bot_" + Math.random().toString(36).substring(2, 8);
+
+      const players = [...currentRoomData.players, {
+        uid: botUid,
+        name: nextName,
+        photo: `https://api.dicebear.com/7.x/bottts/svg?seed=${botUid}`,
+        role: null,
+        word: null,
+        alive: true,
+        isBot: true
+      }];
+      await Store.updateRoom(currentRoomCode, { players });
+    }
+
+    // =========================================================================
+    // 6. INÍCIO E LÓGICA DA PARTIDA
+    // =========================================================================
+    async function startGame() {
+      const room = currentRoomData;
+      if (!room || room.hostId !== currentUser.uid || room.players.length < 3) return;
+
+      let pool = [];
+      if (room.settings.category === "aleatorio") {
+        Object.values(WORD_BANK).forEach(arr => pool.push(...arr));
+      } else {
+        pool = WORD_BANK[room.settings.category] || WORD_BANK.comidas;
+      }
+      const pair = pool[Math.floor(Math.random() * pool.length)];
+      const flip = Math.random() < 0.5;
+      const civilWord = flip ? pair[0] : pair[1];
+      const undercoverWord = flip ? pair[1] : pair[0];
+
+      const indices = room.players.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const mrWhiteIdx = indices[0];
+      const useUndercover = room.settings.includeUndercover && room.players.length >= 4;
+      const undercoverIdx = useUndercover ? indices[1] : -1;
+
+      const updatedPlayers = room.players.map((p, idx) => {
+        if (idx === mrWhiteIdx) {
+          return { ...p, role: "mr_white", word: "", alive: true };
+        } else if (idx === undercoverIdx) {
+          return { ...p, role: "undercover", word: undercoverWord, alive: true };
+        } else {
+          return { ...p, role: "civil", word: civilWord, alive: true };
+        }
+      });
+
+      let turnOrder = updatedPlayers.map(p => p.uid).sort(() => Math.random() - 0.5);
+      if (updatedPlayers.find(p => p.uid === turnOrder[0])?.role === "mr_white") {
+        turnOrder.push(turnOrder.shift());
+      }
+
+      secretRevealed = false;
+      await Store.updateRoom(currentRoomCode, {
+        status: "clues",
+        players: updatedPlayers,
+        round: 1,
+        turnOrder,
+        currentTurnIndex: 0,
+        clues: [],
+        votes: {},
+        voteHistory: [],
+        winnerTeam: null,
+        winReason: "",
+        civilWord,
+        undercoverWord
+      });
+    }
+
+    async function submitClue() {
+      const room = currentRoomData;
+      if (!room || room.status !== "clues") return;
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      if (!me || !me.alive) return;
+
+      const activeUid = room.turnOrder[room.currentTurnIndex];
+      if (activeUid !== currentUser.uid) return;
+
+      const input = document.getElementById("clue-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      await registerClueForPlayer(currentUser.uid, text);
+    }
+
+    async function registerClueForPlayer(uid, text) {
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || room.status !== "clues") return;
+      const player = room.players.find(p => p.uid === uid);
+      if (!player || !player.alive) return;
+
+      const newClues = [
+        ...room.clues,
+        {
+          round: room.round,
+          uid: player.uid,
+          name: player.name,
+          text
+        }
+      ];
+
+      let nextIndex = room.currentTurnIndex + 1;
+      while (nextIndex < room.turnOrder.length) {
+        const candidate = room.players.find(p => p.uid === room.turnOrder[nextIndex]);
+        if (candidate && candidate.alive) break;
+        nextIndex++;
+      }
+
+      if (nextIndex >= room.turnOrder.length) {
+        await Store.updateRoom(currentRoomCode, {
+          clues: newClues,
+          status: "voting",
+          votes: {}
+        });
+      } else {
+        await Store.updateRoom(currentRoomCode, {
+          clues: newClues,
+          currentTurnIndex: nextIndex
+        });
+      }
+    }
+
+    async function castVote(targetUid) {
+      const room = currentRoomData;
+      if (!room || room.status !== "voting") return;
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      if (!me || !me.alive) return;
+      if (targetUid === currentUser.uid) return;
+
+      const targetPlayer = room.players.find(p => p.uid === targetUid);
+      if (!targetPlayer || !targetPlayer.alive) return;
+
+      const updatedVotes = { ...room.votes, [currentUser.uid]: targetUid };
+      await Store.updateRoom(currentRoomCode, { votes: updatedVotes });
+      await checkAllVotesCast(updatedVotes);
+    }
+
+    async function checkAllVotesCast(votesObj) {
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || room.status !== "voting") return;
+      const alivePlayers = room.players.filter(p => p.alive);
+      const allVoted = alivePlayers.every(p => Boolean(votesObj[p.uid]));
+      if (allVoted) {
+        await tallyVotes();
+      }
+    }
+
+    async function tallyVotes() {
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || room.status !== "voting") return;
+
+      const alivePlayers = room.players.filter(p => p.alive);
+      const aliveUids = new Set(alivePlayers.map(p => p.uid));
+
+      const roundEntries = Object.entries(room.votes)
+        .filter(([voterUid, targetUid]) => aliveUids.has(voterUid) && aliveUids.has(targetUid))
+        .map(([voterUid, targetUid]) => {
+          const voter = room.players.find(p => p.uid === voterUid);
+          const target = room.players.find(p => p.uid === targetUid);
+          return {
+            voterUid,
+            voterName: voter ? voter.name : "Desconhecido",
+            targetUid,
+            targetName: target ? target.name : "Desconhecido"
+          };
+        });
+
+      const counts = {};
+      roundEntries.forEach(e => {
+        counts[e.targetUid] = (counts[e.targetUid] || 0) + 1;
+      });
+
+      let maxVotes = 0;
+      let topCandidates = [];
+      Object.entries(counts).forEach(([uid, count]) => {
+        if (count > maxVotes) {
+          maxVotes = count;
+          topCandidates = [uid];
+        } else if (count === maxVotes) {
+          topCandidates.push(uid);
+        }
+      });
+
+      const newVoteHistory = [
+        ...room.voteHistory,
+        {
+          round: room.round,
+          entries: roundEntries,
+          eliminatedName: null,
+          tie: topCandidates.length !== 1 || maxVotes === 0
+        }
+      ];
+
+      if (topCandidates.length !== 1 || maxVotes === 0) {
+        const nextRound = room.round + 1;
+        const nextTurnOrder = room.players.filter(p => p.alive).map(p => p.uid);
+        await Store.updateRoom(currentRoomCode, {
+          status: "clues",
+          round: nextRound,
+          turnOrder: nextTurnOrder,
+          currentTurnIndex: 0,
+          votes: {},
+          voteHistory: newVoteHistory
+        });
+        return;
+      }
+
+      const eliminatedUid = topCandidates[0];
+      const eliminatedPlayer = room.players.find(p => p.uid === eliminatedUid);
+      newVoteHistory[newVoteHistory.length - 1].eliminatedName = eliminatedPlayer.name;
+
+      const updatedPlayers = room.players.map(p =>
+        p.uid === eliminatedUid ? { ...p, alive: false } : p
+      );
+
+      if (eliminatedPlayer.role === "mr_white") {
+        await Store.updateRoom(currentRoomCode, {
+          players: updatedPlayers,
+          status: "mrwhite_guess",
+          votes: {},
+          voteHistory: newVoteHistory
+        });
+        return;
+      }
+
+      await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory);
+    }
+
+    async function submitMrWhiteGuess() {
+      const room = currentRoomData;
+      if (!room || room.status !== "mrwhite_guess") return;
+      const input = document.getElementById("mrwhite-guess-input");
+      const guess = input.value.trim();
+      if (!guess) return;
+
+      const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const isCorrect = normalize(guess) === normalize(room.civilWord);
+
+      if (isCorrect) {
+        await Store.updateRoom(currentRoomCode, {
+          status: "gameover",
+          winnerTeam: "mr_white",
+          winReason: `O Mr. White foi votado, mas acertou a palavra secreta ("${room.civilWord}")!`
+        });
+      } else {
+        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory);
+      }
+    }
+
+    async function evaluateWinOrNextRound(players, currentRound, voteHistory) {
+      const alive = players.filter(p => p.alive);
+      const aliveMrWhite = alive.filter(p => p.role === "mr_white");
+      const aliveUndercover = alive.filter(p => p.role === "undercover");
+      const aliveCivils = alive.filter(p => p.role === "civil");
+
+      if (aliveMrWhite.length === 0 && aliveUndercover.length === 0) {
+        await Store.updateRoom(currentRoomCode, {
+          players,
+          voteHistory,
+          status: "gameover",
+          winnerTeam: "civils",
+          winReason: "Todos os infiltrados foram eliminados pelos Civis!"
+        });
+        return;
+      }
+
+      if (aliveCivils.length <= 1) {
+        const winner = aliveMrWhite.length > 0 ? "mr_white" : "undercover";
+        await Store.updateRoom(currentRoomCode, {
+          players,
+          voteHistory,
+          status: "gameover",
+          winnerTeam: winner,
+          winReason: "Os infiltrados sobreviveram até restar apenas 1 Civil!"
+        });
+        return;
+      }
+
+      const nextTurnOrder = alive.map(p => p.uid);
+      await Store.updateRoom(currentRoomCode, {
+        players,
+        voteHistory,
+        status: "clues",
+        round: currentRound + 1,
+        turnOrder: nextTurnOrder,
+        currentTurnIndex: 0,
+        votes: {}
+      });
+    }
+
+    async function resetToLobby() {
+      if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const resetPlayers = currentRoomData.players.map(p => ({
+        ...p,
+        role: null,
+        word: null,
+        alive: true
+      }));
+      await Store.updateRoom(currentRoomCode, {
+        status: "lobby",
+        players: resetPlayers,
+        round: 1,
+        turnOrder: [],
+        currentTurnIndex: 0,
+        clues: [],
+        votes: {},
+        voteHistory: [],
+        winnerTeam: null,
+        winReason: ""
+      });
+    }
+
+    // =========================================================================
+    // 7. SIMULAÇÃO DE BOTS PARA TESTE SOLO
+    // =========================================================================
+    function scheduleBotAutomation(room) {
+      clearTimeout(botTimer);
+      if (room.hostId !== currentUser.uid) return;
+
+      if (room.status === "clues") {
+        const activeUid = room.turnOrder[room.currentTurnIndex];
+        const activePlayer = room.players.find(p => p.uid === activeUid);
+        if (activePlayer && activePlayer.isBot && activePlayer.alive) {
+          botTimer = setTimeout(() => {
+            const sampleClues = ["Interessante", "Comum", "Clássico", "Todo mundo conhece", "Dia a dia", "Legal"];
+            const randomClue = sampleClues[Math.floor(Math.random() * sampleClues.length)];
+            registerClueForPlayer(activePlayer.uid, randomClue);
+          }, 1400);
+        }
+      } else if (room.status === "voting") {
+        const aliveBots = room.players.filter(p => p.alive && p.isBot && !room.votes[p.uid]);
+        if (aliveBots.length > 0) {
+          botTimer = setTimeout(async () => {
+            const freshRoom = await Store.getRoom(currentRoomCode);
+            if (!freshRoom || freshRoom.status !== "voting") return;
+            const updatedVotes = { ...freshRoom.votes };
+            const aliveTargets = freshRoom.players.filter(p => p.alive);
+            aliveBots.forEach(bot => {
+              const possibleTargets = aliveTargets.filter(t => t.uid !== bot.uid);
+              if (possibleTargets.length > 0) {
+                const chosen = possibleTargets[Math.floor(Math.random() * possibleTargets.length)];
+                updatedVotes[bot.uid] = chosen.uid;
+              }
+            });
+            await Store.updateRoom(currentRoomCode, { votes: updatedVotes });
+            await checkAllVotesCast(updatedVotes);
+          }, 1600);
+        }
+      } else if (room.status === "mrwhite_guess") {
+        const mrWhite = room.players.find(p => p.role === "mr_white");
+        if (mrWhite && mrWhite.isBot) {
+          botTimer = setTimeout(() => {
+            evaluateWinOrNextRound(room.players, room.round, room.voteHistory);
+          }, 2000);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function toggleSecretVisibility() {
+      secretRevealed = !secretRevealed;
+      if (currentRoomData) renderSecretCard(currentRoomData);
+    }
+
+    function renderSecretCard(room) {
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      if (!me) return;
+
+      const textEl = document.getElementById("secret-word-text");
+      const roleBadge = document.getElementById("secret-role-badge");
+      const btn = document.getElementById("btn-toggle-secret");
+
+      if (!secretRevealed) {
+        textEl.textContent = "••••••••";
+        textEl.className = "text-xl font-extrabold tracking-widest text-zinc-500";
+        roleBadge.classList.add("hidden");
+        btn.textContent = "👁️ Mostrar";
+      } else {
+        btn.textContent = "🙈 Ocultar";
+        roleBadge.classList.remove("hidden");
+        if (me.role === "mr_white") {
+          textEl.textContent = "Você é o MR. WHITE!";
+          textEl.className = "text-lg font-extrabold text-amber-400";
+          roleBadge.textContent = "Sem Palavra";
+          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300";
+        } else {
+          textEl.textContent = me.word;
+          textEl.className = "text-xl font-extrabold text-emerald-400";
+          roleBadge.textContent = "Palavra Secreta";
+          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300";
+        }
+      }
+    }
+
+    function renderRoomState(room) {
+      const isHost = room.hostId === currentUser.uid;
+
+      if (room.status === "lobby") {
+        showScreen("screen-lobby");
+        document.getElementById("lobby-room-code").textContent = room.code;
+        document.getElementById("lobby-player-count").textContent = room.players.length;
+
+        const catSelect = document.getElementById("setting-category");
+        const ucCheck = document.getElementById("setting-undercover");
+        catSelect.value = room.settings.category;
+        ucCheck.checked = room.settings.includeUndercover;
+        catSelect.disabled = !isHost;
+        ucCheck.disabled = !isHost;
+
+        const listEl = document.getElementById("lobby-players-list");
+        listEl.innerHTML = room.players.map(p => `
+          <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2.5">
+              <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover">
+              <span class="text-sm font-medium text-zinc-100">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${p.uid === room.hostId ? `<span class="text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">Anfitrião</span>` : ""}
+              ${p.isBot ? `<span class="text-[10px] font-bold uppercase bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded">Bot</span>` : ""}
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("btn-add-bot").classList.toggle("hidden", !isHost);
+        document.getElementById("lobby-host-actions").classList.toggle("hidden", !isHost);
+        document.getElementById("lobby-waiting-msg").classList.toggle("hidden", isHost);
+
+        const startBtn = document.getElementById("btn-start-game");
+        startBtn.disabled = room.players.length < 3;
+        startBtn.textContent = room.players.length < 3
+          ? `Aguardando jogadores (${room.players.length}/3 mín.)`
+          : `Iniciar Partida (${room.players.length} jogadores)`;
+        return;
+      }
+
+      if (room.status === "gameover") {
+        showScreen("screen-gameover");
+        const isMrWhiteWin = room.winnerTeam === "mr_white";
+        document.getElementById("gameover-emoji").textContent = isMrWhiteWin ? "🕵️‍♂️" : "🎉";
+        document.getElementById("gameover-title").textContent =
+          room.winnerTeam === "civils" ? "Vitória dos Civis!" :
+          room.winnerTeam === "mr_white" ? "Vitória do Mr. White!" : "Vitória do Undercover!";
+        document.getElementById("gameover-subtitle").textContent = room.winReason;
+
+        document.getElementById("reveal-civil-word").textContent = room.civilWord;
+        const ucRow = document.getElementById("reveal-undercover-row");
+        if (room.settings.includeUndercover && room.players.length >= 4) {
+          ucRow.classList.remove("hidden");
+          document.getElementById("reveal-undercover-word").textContent = room.undercoverWord;
+        } else {
+          ucRow.classList.add("hidden");
+        }
+
+        const roleLabels = {
+          civil: { text: "Civil", cls: "bg-emerald-500/20 text-emerald-300" },
+          undercover: { text: "Undercover", cls: "bg-amber-500/20 text-amber-300" },
+          mr_white: { text: "Mr. White", cls: "bg-rose-500/20 text-rose-300" }
+        };
+
+        document.getElementById("gameover-roles-list").innerHTML = room.players.map(p => {
+          const r = roleLabels[p.role] || roleLabels.civil;
+          return `
+            <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2">
+                <img src="${p.photo}" class="w-6 h-6 rounded-full">
+                <span class="text-xs font-semibold text-zinc-200">${escapeHtml(p.name)}</span>
+                ${!p.alive ? `<span class="text-[10px] text-zinc-500">(Eliminado)</span>` : ""}
+              </div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${r.cls}">${r.text}</span>
+            </div>
+          `;
+        }).join("");
+
+        document.getElementById("gameover-host-actions").classList.toggle("hidden", !isHost);
+        document.getElementById("gameover-waiting-msg").classList.toggle("hidden", isHost);
+        return;
+      }
+
+      // FASES ATIVAS DO JOGO (clues, voting, mrwhite_guess)
+      showScreen("screen-game");
+      renderSecretCard(room);
+
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      const amIAlive = Boolean(me && me.alive);
+
+      document.getElementById("spectator-banner").classList.toggle("hidden", amIAlive);
+
+      document.getElementById("game-round-num").textContent = room.round;
+      const phaseNames = {
+        clues: "Fase de Dicas",
+        voting: "Votação em Aberto",
+        mrwhite_guess: "Chute do Mr. White"
+      };
+      document.getElementById("game-phase-label").textContent = phaseNames[room.status] || "";
+
+      document.getElementById("phase-clues-area").classList.toggle("hidden", room.status !== "clues");
+      document.getElementById("phase-voting-area").classList.toggle("hidden", room.status !== "voting");
+      document.getElementById("phase-mrwhite-guess-area").classList.toggle("hidden", room.status !== "mrwhite_guess");
+
+      if (room.status === "clues") {
+        const activeUid = room.turnOrder[room.currentTurnIndex];
+        const activePlayer = room.players.find(p => p.uid === activeUid);
+        const isMyTurn = amIAlive && activeUid === currentUser.uid;
+
+        document.getElementById("turn-player-name").textContent = activePlayer ? activePlayer.name : "...";
+        document.getElementById("turn-avatar-ring").textContent = activePlayer ? activePlayer.name.charAt(0).toUpperCase() : "?";
+        document.getElementById("turn-avatar-ring").className = isMyTurn
+          ? "w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white pulse-ring"
+          : "w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-xs text-zinc-300";
+
+        const statusPill = document.getElementById("turn-status-pill");
+        statusPill.textContent = isMyTurn ? "Sua Vez!" : "Digitando...";
+        statusPill.className = isMyTurn
+          ? "text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
+          : "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400";
+
+        document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn);
+      }
+
+      if (room.status === "voting") {
+        const alivePlayers = room.players.filter(p => p.alive);
+        const aliveUids = new Set(alivePlayers.map(p => p.uid));
+        const validVotesCount = Object.keys(room.votes).filter(uid => aliveUids.has(uid)).length;
+
+        document.getElementById("votes-progress-badge").textContent = `${validVotesCount}/${alivePlayers.length} votos`;
+
+        const myVote = room.votes[currentUser.uid];
+        const optionsList = document.getElementById("voting-options-list");
+
+        if (!amIAlive) {
+          optionsList.innerHTML = `
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 text-center text-xs text-zinc-400">
+              Você foi eliminado e não pode votar. Acompanhe os votos no menu suspenso abaixo.
+            </div>
+          `;
+          document.getElementById("voted-confirmation-msg").classList.add("hidden");
+        } else {
+          optionsList.innerHTML = alivePlayers.map(p => {
+            const isMe = p.uid === currentUser.uid;
+            const isSelected = myVote === p.uid;
+            return `
+              <button onclick="castVote('${p.uid}')" ${isMe ? "disabled" : ""}
+                class="flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl border text-left transition ${
+                  isSelected
+                    ? "bg-rose-500/20 border-rose-500 text-white"
+                    : isMe
+                      ? "bg-zinc-900/40 border-zinc-800/60 text-zinc-500 cursor-not-allowed"
+                      : "bg-zinc-900/90 border-zinc-800 hover:border-zinc-600 text-zinc-200"
+                }">
+                <div class="flex items-center gap-2.5">
+                  <img src="${p.photo}" class="w-6 h-6 rounded-full">
+                  <span class="text-xs font-semibold">${escapeHtml(p.name)} ${isMe ? "(Você)" : ""}</span>
+                </div>
+                <span class="text-xs font-bold ${isSelected ? "text-rose-400" : "text-zinc-500"}">
+                  ${isSelected ? "✓ Votado" : isMe ? "—" : "Votar"}
+                </span>
+              </button>
+            `;
+          }).join("");
+
+          document.getElementById("voted-confirmation-msg").classList.toggle("hidden", !myVote);
+        }
+
+        document.getElementById("host-force-tally-box").classList.toggle("hidden", !isHost);
+      }
+
+      if (room.status === "mrwhite_guess") {
+        const mrWhite = room.players.find(p => p.role === "mr_white");
+        const amIMrWhite = mrWhite && mrWhite.uid === currentUser.uid;
+        document.getElementById("mrwhite-guess-desc").textContent = amIMrWhite
+          ? "Você foi votado! Digite abaixo qual você acha que é a palavra dos Civis para roubar a vitória:"
+          : `Aguardando ${mrWhite ? mrWhite.name : "o Mr. White"} tentar adivinhar a palavra dos Civis...`;
+        document.getElementById("mrwhite-guess-form").classList.toggle("hidden", !amIMrWhite);
+      }
+
+      renderCluesDropdown(room);
+      renderVotesDropdown(room);
+
+      const alivePlayers = room.players.filter(p => p.alive);
+      const eliminatedPlayers = room.players.filter(p => !p.alive);
+
+      document.getElementById("alive-count").textContent = alivePlayers.length;
+      document.getElementById("game-alive-list").innerHTML = alivePlayers.map(p => `
+        <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border bg-zinc-900 border-emerald-500/30 text-zinc-100">
+          <img src="${p.photo}" class="w-4 h-4 rounded-full">
+          ${escapeHtml(p.name)}
+        </span>
+      `).join("");
+
+      const elimSection = document.getElementById("eliminated-section");
+      if (eliminatedPlayers.length > 0) {
+        elimSection.classList.remove("hidden");
+        document.getElementById("eliminated-count").textContent = eliminatedPlayers.length;
+        const shortRole = { civil: "Civil", undercover: "Undercover", mr_white: "Mr. White" };
+        document.getElementById("game-eliminated-list").innerHTML = eliminatedPlayers.map(p => `
+          <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border bg-zinc-950/80 border-rose-500/25 text-zinc-400">
+            <img src="${p.photo}" class="w-4 h-4 rounded-full grayscale opacity-70">
+            <span class="line-through">${escapeHtml(p.name)}</span>
+            <span class="text-[9px] uppercase font-bold text-rose-400/90">[${shortRole[p.role] || "Fora"}]</span>
+          </span>
+        `).join("");
+      } else {
+        elimSection.classList.add("hidden");
+      }
+
+      scheduleBotAutomation(room);
+    }
+
+    function renderCluesDropdown(room) {
+      const badge = document.getElementById("clues-count-badge");
+      const container = document.getElementById("clues-history-container");
+      badge.textContent = room.clues.length;
+
+      if (room.clues.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhuma dica registrada ainda.</p>`;
+        return;
+      }
+
+      const byRound = {};
+      room.clues.forEach(c => {
+        if (!byRound[c.round]) byRound[c.round] = [];
+        byRound[c.round].push(c);
+      });
+
+      container.innerHTML = Object.entries(byRound).map(([roundNum, list]) => `
+        <div class="space-y-1.5 pt-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block">Rodada ${roundNum}</span>
+          ${list.map(item => `
+            <div class="flex items-center justify-between bg-zinc-900/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-xs">
+              <span class="font-medium text-zinc-300">${escapeHtml(item.name)}</span>
+              <span class="font-bold text-white bg-zinc-800 px-2 py-0.5 rounded">"${escapeHtml(item.text)}"</span>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function renderVotesDropdown(room) {
+      const badge = document.getElementById("votes-history-badge");
+      const container = document.getElementById("votes-history-container");
+
+      const currentVotesEntries = Object.entries(room.votes || {}).map(([voterUid, targetUid]) => {
+        const voter = room.players.find(p => p.uid === voterUid);
+        const target = room.players.find(p => p.uid === targetUid);
+        return {
+          voterName: voter ? voter.name : "?",
+          targetName: target ? target.name : "?"
+        };
+      });
+
+      const totalRecorded = room.voteHistory.reduce((acc, r) => acc + r.entries.length, 0) + currentVotesEntries.length;
+      badge.textContent = totalRecorded;
+
+      if (totalRecorded === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhum voto registrado ainda.</p>`;
+        return;
+      }
+
+      let html = "";
+
+      if (room.status === "voting" && currentVotesEntries.length > 0) {
+        html += `
+          <div class="space-y-1.5 pt-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Votação Atual (Rodada ${room.round})</span>
+            ${currentVotesEntries.map(v => `
+              <div class="flex items-center justify-between bg-zinc-900/90 border border-amber-500/20 rounded-lg px-2.5 py-1.5 text-xs">
+                <span class="text-zinc-200 font-medium">${escapeHtml(v.voterName)}</span>
+                <span class="text-zinc-500 text-[11px]">votou em</span>
+                <span class="text-rose-400 font-bold">${escapeHtml(v.targetName)}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      room.voteHistory.slice().reverse().forEach(record => {
+        html += `
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Rodada ${record.round}</span>
+              <span class="text-[10px] font-semibold ${record.tie ? "text-zinc-400" : "text-rose-400"}">
+                ${record.tie ? "Empate (ninguém saiu)" : `Eliminado: ${escapeHtml(record.eliminatedName)}`}
+              </span>
+            </div>
+            ${record.entries.map(v => `
+              <div class="flex items-center justify-between bg-zinc-900/70 border border-zinc-800/70 rounded-lg px-2.5 py-1.5 text-xs">
+                <span class="text-zinc-300">${escapeHtml(v.voterName)}</span>
+                <span class="text-zinc-500 text-[11px]">votou em</span>
+                <span class="text-rose-300 font-semibold">${escapeHtml(v.targetName)}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
