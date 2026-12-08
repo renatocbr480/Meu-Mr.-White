@@ -24,6 +24,17 @@
       border: 1px solid rgba(99, 102, 241, 0.35);
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
     }
+    .alert-pop {
+      animation: alertPop 0.35s cubic-bezier(0.22, 1, 0.36, 1), alertGlow 2.2s ease-in-out infinite;
+    }
+    @keyframes alertPop {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes alertGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.35), 0 12px 28px rgba(0, 0, 0, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0), 0 14px 32px rgba(99, 102, 241, 0.25); }
+    }
     details > summary {
       list-style: none;
     }
@@ -317,6 +328,71 @@
         </div>
       </div>
 
+      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: SUA VEZ DE DAR PALPITE -->
+      <div id="my-turn-exclamation-banner"
+        class="alert-pop hidden rounded-2xl bg-gradient-to-r from-indigo-600/30 via-violet-600/25 to-indigo-600/30 border-2 border-indigo-400 px-4 py-3 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-zinc-950 font-black text-2xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-400/30">
+          !
+        </div>
+        <div class="min-w-0">
+          <span class="text-[10px] font-black uppercase tracking-widest text-amber-300 block">Atenção • Sua Vez</span>
+          <p class="text-sm font-extrabold text-white leading-snug">
+            É a sua vez de enviar o palpite da rodada!
+          </p>
+        </div>
+      </div>
+
+      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: RESULTADO DA VOTAÇÃO -->
+      <div id="voting-result-exclamation-banner"
+        class="alert-pop hidden rounded-2xl border-2 px-4 py-3 flex items-start gap-3">
+        <div id="voting-result-exclaim-icon"
+          class="w-10 h-10 rounded-xl font-black text-2xl flex items-center justify-center flex-shrink-0 shadow-lg">
+          !
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span id="voting-result-tag" class="text-[10px] font-black uppercase tracking-widest block">Votação Encerrada</span>
+            <button onclick="dismissVotingResultBanner()" title="Fechar aviso"
+              class="text-xs font-bold text-zinc-300 hover:text-white px-1.5 py-0.5 rounded bg-black/25">
+              ✕
+            </button>
+          </div>
+          <p id="voting-result-text" class="text-xs sm:text-sm font-extrabold text-white leading-snug mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- PALPITE DA VEZ + CAIXINHA DE ENVIO NO TOPO -->
+      <div id="top-turn-clue-card" class="glass-card rounded-2xl p-4 border-indigo-500/40 space-y-3 hidden">
+        <div id="turn-indicator-box" class="bg-zinc-900/95 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="turn-avatar-ring" class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white flex-shrink-0">
+              ?
+            </div>
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase tracking-wider text-zinc-400 block">Palpite da vez</span>
+              <span id="turn-player-name" class="text-sm font-bold text-white truncate block">Carregando...</span>
+            </div>
+          </div>
+          <span id="turn-status-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 flex-shrink-0">
+            Aguardando
+          </span>
+        </div>
+
+        <div id="my-clue-input-box" class="hidden space-y-2">
+          <label class="text-xs text-indigo-300 font-semibold block">
+            Sua vez — digite seu palpite/dica:
+          </label>
+          <div class="flex gap-2">
+            <input id="clue-input" type="text" placeholder="Ex: Gelado, Redondo, Praia..." maxlength="28"
+              onkeydown="if(event.key==='Enter') submitClue()"
+              class="flex-1 bg-zinc-950 border-2 border-indigo-400/75 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <button onclick="submitClue()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition shadow-lg shadow-indigo-600/25">
+              Enviar
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- AVISO DE ESPECTADOR -->
       <div id="spectator-banner" class="hidden bg-rose-950/50 border border-rose-500/40 rounded-2xl p-4 text-center space-y-1">
         <span class="inline-block text-xs font-bold uppercase tracking-wider text-rose-400">👻 Você foi eliminado da partida</span>
@@ -336,38 +412,6 @@
         </div>
 
         <div id="spotlight-players-grid" class="space-y-2"></div>
-
-        <!-- Ação de Palpite na Rodada Atual -->
-        <div id="phase-clues-area" class="pt-2 border-t border-zinc-800/80 space-y-3 hidden">
-          <div id="turn-indicator-box" class="bg-zinc-900/95 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <div id="turn-avatar-ring" class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white">
-                ?
-              </div>
-              <div>
-                <span class="text-[10px] uppercase tracking-wider text-zinc-400 block">Palpite da vez</span>
-                <span id="turn-player-name" class="text-sm font-bold text-white">Carregando...</span>
-              </div>
-            </div>
-            <span id="turn-status-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">
-              Aguardando
-            </span>
-          </div>
-
-          <div id="my-clue-input-box" class="hidden space-y-2">
-            <label class="text-xs text-indigo-300 font-medium block">
-              Seu palpite/dica para esta rodada:
-            </label>
-            <div class="flex gap-2">
-              <input id="clue-input" type="text" placeholder="Ex: Gelado, Redondo, Praia..." maxlength="28"
-                onkeydown="if(event.key==='Enter') submitClue()"
-                class="flex-1 bg-zinc-950 border border-indigo-500/60 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-              <button onclick="submitClue()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition">
-                Enviar
-              </button>
-            </div>
-          </div>
-        </div>
 
         <!-- Ação de Voto na Rodada Atual -->
         <div id="phase-voting-area" class="pt-2 border-t border-zinc-800/80 space-y-3 hidden">
@@ -547,6 +591,7 @@
     let unsubscribeRoom = null;
     let secretRevealed = false;
     let rightDrawerOpen = false;
+    let lastDismissedVotingKey = null;
     let botTimer = null;
 
     function setRightDrawerState(open) {
@@ -563,6 +608,14 @@
 
     function closeRightDrawer() {
       setRightDrawerState(false);
+    }
+
+    function dismissVotingResultBanner() {
+      const latest = currentRoomData && currentRoomData.latestVoteAlert;
+      if (latest) {
+        lastDismissedVotingKey = `${latest.round || 0}_${latest.tie ? "tie" : latest.eliminatedName || ""}_${latest.votesCount || 0}`;
+      }
+      document.getElementById("voting-result-exclamation-banner").classList.add("hidden");
     }
 
     document.addEventListener("click", (event) => {
@@ -772,6 +825,7 @@
       currentRoomCode = null;
       currentRoomData = null;
       currentUser = null;
+      lastDismissedVotingKey = null;
       safeSessionRemove("mrwhite_guest_user");
       safeSetUrlRoom(null);
       if (isFirebaseConfigured && auth && auth.currentUser) {
@@ -838,6 +892,7 @@
         votes: {},
         voteHistory: [],
         roundHistory: [],
+        latestVoteAlert: null,
         winnerTeam: null,
         winReason: "",
         civilWord: "",
@@ -924,6 +979,7 @@
       currentRoomCode = null;
       currentRoomData = null;
       secretRevealed = false;
+      lastDismissedVotingKey = null;
       safeSetUrlRoom(null);
       showScreen("screen-home");
     }
@@ -1021,6 +1077,7 @@
       }
 
       secretRevealed = false;
+      lastDismissedVotingKey = null;
       closeRightDrawer();
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
@@ -1032,6 +1089,7 @@
         votes: {},
         voteHistory: [],
         roundHistory: [],
+        latestVoteAlert: null,
         winnerTeam: null,
         winReason: "",
         civilWord,
@@ -1158,6 +1216,15 @@
       const isTie = topCandidates.length !== 1 || maxVotes === 0;
 
       if (isTie) {
+        const voteAlert = {
+          round: room.round,
+          tie: true,
+          eliminatedName: null,
+          eliminatedRole: null,
+          eliminatedRoleLabel: null,
+          votesCount: maxVotes
+        };
+
         const newVoteHistory = [
           ...(room.voteHistory || []),
           {
@@ -1189,7 +1256,8 @@
           currentTurnIndex: 0,
           votes: {},
           voteHistory: newVoteHistory,
-          roundHistory: [...(room.roundHistory || []), newRoundSummary]
+          roundHistory: [...(room.roundHistory || []), newRoundSummary],
+          latestVoteAlert: voteAlert
         });
         return;
       }
@@ -1197,6 +1265,15 @@
       const eliminatedUid = topCandidates[0];
       const eliminatedPlayer = room.players.find(p => p.uid === eliminatedUid);
       const eliminatedRoleLabel = getRoleLabel(eliminatedPlayer.role);
+
+      const voteAlert = {
+        round: room.round,
+        tie: false,
+        eliminatedName: eliminatedPlayer.name,
+        eliminatedRole: eliminatedPlayer.role,
+        eliminatedRoleLabel,
+        votesCount: maxVotes
+      };
 
       const newVoteHistory = [
         ...(room.voteHistory || []),
@@ -1232,12 +1309,13 @@
           status: "mrwhite_guess",
           votes: {},
           voteHistory: newVoteHistory,
-          roundHistory: updatedRoundHistory
+          roundHistory: updatedRoundHistory,
+          latestVoteAlert: voteAlert
         });
         return;
       }
 
-      await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory, updatedRoundHistory);
+      await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory, updatedRoundHistory, voteAlert);
     }
 
     async function submitMrWhiteGuess() {
@@ -1257,11 +1335,11 @@
           winReason: `O Mr. White foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")!`
         });
       } else {
-        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory);
+        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert);
       }
     }
 
-    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory) {
+    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory, latestVoteAlert = null) {
       const alive = players.filter(p => p.alive);
       const aliveMrWhite = alive.filter(p => p.role === "mr_white");
       const aliveUndercover = alive.filter(p => p.role === "undercover");
@@ -1272,6 +1350,7 @@
           players,
           voteHistory,
           roundHistory,
+          latestVoteAlert,
           status: "gameover",
           winnerTeam: "civils",
           winReason: "Todos os infiltrados foram eliminados pelos Cidadãos Comuns!"
@@ -1285,6 +1364,7 @@
           players,
           voteHistory,
           roundHistory,
+          latestVoteAlert,
           status: "gameover",
           winnerTeam: winner,
           winReason: "Os infiltrados sobreviveram até restar apenas 1 Cidadão Comum!"
@@ -1297,6 +1377,7 @@
         players,
         voteHistory,
         roundHistory,
+        latestVoteAlert,
         status: "clues",
         round: currentRound + 1,
         turnOrder: nextTurnOrder,
@@ -1308,6 +1389,7 @@
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
       closeRightDrawer();
+      lastDismissedVotingKey = null;
       const resetPlayers = currentRoomData.players.map(p => ({
         ...p,
         role: null,
@@ -1324,6 +1406,7 @@
         votes: {},
         voteHistory: [],
         roundHistory: [],
+        latestVoteAlert: null,
         winnerTeam: null,
         winReason: ""
       });
@@ -1366,7 +1449,7 @@
         const mrWhite = room.players.find(p => p.role === "mr_white");
         if (mrWhite && mrWhite.isBot) {
           botTimer = setTimeout(() => {
-            evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory);
+            evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert);
           }, 2000);
         }
       }
@@ -1410,6 +1493,45 @@
           roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300";
         }
       }
+    }
+
+    function renderExclamationNotifications(room, amIAlive, isMyTurn) {
+      const turnBanner = document.getElementById("my-turn-exclamation-banner");
+      const showMyTurnAlert = room.status === "clues" && amIAlive && isMyTurn;
+      turnBanner.classList.toggle("hidden", !showMyTurnAlert);
+
+      const voteBanner = document.getElementById("voting-result-exclamation-banner");
+      const alertData = room.latestVoteAlert;
+
+      if (!alertData) {
+        voteBanner.classList.add("hidden");
+        return;
+      }
+
+      const alertKey = `${alertData.round || 0}_${alertData.tie ? "tie" : alertData.eliminatedName || ""}_${alertData.votesCount || 0}`;
+      if (lastDismissedVotingKey === alertKey) {
+        voteBanner.classList.add("hidden");
+        return;
+      }
+
+      const iconEl = document.getElementById("voting-result-exclaim-icon");
+      const tagEl = document.getElementById("voting-result-tag");
+      const textEl = document.getElementById("voting-result-text");
+
+      if (alertData.tie) {
+        voteBanner.className = "alert-pop rounded-2xl bg-gradient-to-r from-amber-500/25 via-zinc-800/80 to-amber-500/25 border-2 border-amber-400 px-4 py-3 flex items-start gap-3";
+        iconEl.className = "w-10 h-10 rounded-xl bg-amber-400 text-zinc-950 font-black text-2xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-400/30";
+        tagEl.className = "text-[10px] font-black uppercase tracking-widest text-amber-300 block";
+        textEl.textContent = `Votação da Rodada ${alertData.round} terminou em EMPATE! Ninguém foi eliminado.`;
+      } else {
+        const roleLabel = alertData.eliminatedRoleLabel || getRoleLabel(alertData.eliminatedRole);
+        voteBanner.className = "alert-pop rounded-2xl bg-gradient-to-r from-rose-600/30 via-zinc-900/90 to-rose-600/30 border-2 border-rose-400 px-4 py-3 flex items-start gap-3";
+        iconEl.className = "w-10 h-10 rounded-xl bg-rose-500 text-white font-black text-2xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-rose-500/35";
+        tagEl.className = "text-[10px] font-black uppercase tracking-widest text-rose-300 block";
+        textEl.textContent = `Votação da Rodada ${alertData.round} encerrada! ${alertData.eliminatedName} (${roleLabel}) foi ELIMINADO com ${alertData.votesCount} ${alertData.votesCount === 1 ? "voto" : "votos"}!`;
+      }
+
+      voteBanner.classList.remove("hidden");
     }
 
     function renderCurrentRoundSpotlight(room) {
@@ -1596,6 +1718,10 @@
 
       const me = room.players.find(p => p.uid === currentUser.uid);
       const amIAlive = Boolean(me && me.alive);
+      const activeUid = room.status === "clues" ? room.turnOrder[room.currentTurnIndex] : null;
+      const isMyTurn = Boolean(amIAlive && room.status === "clues" && activeUid === currentUser.uid);
+
+      renderExclamationNotifications(room, amIAlive, isMyTurn);
 
       document.getElementById("spectator-banner").classList.toggle("hidden", amIAlive);
 
@@ -1607,17 +1733,11 @@
       };
       document.getElementById("game-phase-label").textContent = phaseNames[room.status] || "";
 
-      renderCurrentRoundSpotlight(room);
-
-      document.getElementById("phase-clues-area").classList.toggle("hidden", room.status !== "clues");
-      document.getElementById("phase-voting-area").classList.toggle("hidden", room.status !== "voting");
-      document.getElementById("phase-mrwhite-guess-area").classList.toggle("hidden", room.status !== "mrwhite_guess");
+      const topTurnCard = document.getElementById("top-turn-clue-card");
+      topTurnCard.classList.toggle("hidden", room.status !== "clues");
 
       if (room.status === "clues") {
-        const activeUid = room.turnOrder[room.currentTurnIndex];
         const activePlayer = room.players.find(p => p.uid === activeUid);
-        const isMyTurn = amIAlive && activeUid === currentUser.uid;
-
         document.getElementById("turn-player-name").textContent = activePlayer ? activePlayer.name : "...";
         document.getElementById("turn-avatar-ring").textContent = activePlayer ? activePlayer.name.charAt(0).toUpperCase() : "?";
         document.getElementById("turn-avatar-ring").className = isMyTurn
@@ -1625,13 +1745,18 @@
           : "w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-xs text-zinc-300";
 
         const statusPill = document.getElementById("turn-status-pill");
-        statusPill.textContent = isMyTurn ? "Sua Vez!" : "Palpitando...";
+        statusPill.textContent = isMyTurn ? "! Sua Vez!" : "Palpitando...";
         statusPill.className = isMyTurn
-          ? "text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
+          ? "text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50"
           : "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400";
 
         document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn);
       }
+
+      renderCurrentRoundSpotlight(room);
+
+      document.getElementById("phase-voting-area").classList.toggle("hidden", room.status !== "voting");
+      document.getElementById("phase-mrwhite-guess-area").classList.toggle("hidden", room.status !== "mrwhite_guess");
 
       if (room.status === "voting") {
         const alivePlayers = room.players.filter(p => p.alive);
