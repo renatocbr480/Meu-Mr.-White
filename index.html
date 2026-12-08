@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mr. White Online - Multiplayer</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -35,6 +35,20 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.35), 0 12px 28px rgba(0, 0, 0, 0.45); }
       50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0), 0 14px 32px rgba(99, 102, 241, 0.25); }
     }
+    .fullscreen-overlay-enter {
+      animation: overlayZoomIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes overlayZoomIn {
+      0% { opacity: 0; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .progress-bar-3s {
+      animation: shrinkWidth 3s linear forwards;
+    }
+    @keyframes shrinkWidth {
+      0% { width: 100%; }
+      100% { width: 0%; }
+    }
     details > summary {
       list-style: none;
     }
@@ -53,6 +67,40 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
 
+  <!-- NOTIFICAÇÃO EM TELA CHEIA DE 3 SEGUNDOS (TROCA DE ETAPAS E ELIMINAÇÃO) -->
+  <div id="fullscreen-stage-overlay"
+    onclick="hideFullscreenOverlay()"
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-6 backdrop-blur-xl bg-zinc-950/90 cursor-pointer select-none">
+    <div id="fullscreen-stage-card"
+      class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 p-8 text-center shadow-2xl space-y-5 relative overflow-hidden">
+      <div id="fullscreen-stage-badge"
+        class="inline-block text-xs font-black uppercase tracking-widest px-3.5 py-1 rounded-full">
+        Nova Etapa
+      </div>
+
+      <div id="fullscreen-stage-emoji" class="text-6xl mx-auto">
+        🕵️‍♂️
+      </div>
+
+      <div class="space-y-2">
+        <h2 id="fullscreen-stage-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
+          Fase de Palpites
+        </h2>
+        <p id="fullscreen-stage-subtitle" class="text-sm sm:text-base font-medium text-zinc-200 leading-relaxed">
+          Prepare sua dica sem entregar a palavra!
+        </p>
+      </div>
+
+      <div id="fullscreen-stage-extra" class="hidden pt-1"></div>
+
+      <!-- Barra de contagem de 3 segundos -->
+      <div class="w-full h-1.5 bg-black/40 rounded-full overflow-hidden mt-4">
+        <div id="fullscreen-stage-progress" class="h-full bg-white/80 rounded-full"></div>
+      </div>
+      <span class="text-[11px] text-zinc-400 block">Toque na tela para fechar antes</span>
+    </div>
+  </div>
+
   <!-- Container Principal -->
   <div id="app" class="w-full max-w-md mx-auto space-y-4">
     
@@ -70,10 +118,19 @@
         </div>
       </div>
 
-      <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
-        <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
-        <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
-        <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
+      <div class="flex items-center gap-2">
+        <!-- Botão de Controle de Áudio -->
+        <button id="btn-toggle-audio" onclick="toggleAudioMute()" title="Ativar/Desativar Sons e Música"
+          class="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-full px-2.5 py-1.5 text-xs font-semibold text-zinc-200 transition">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-label" class="hidden sm:inline text-[11px]">Som</span>
+        </button>
+
+        <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
+          <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
+          <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
+          <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
+        </div>
       </div>
     </header>
 
@@ -373,7 +430,7 @@
         </div>
       </div>
 
-      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: RESULTADO DA VOTAÇÃO -->
+      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: RESULTADO DA VOTAÇÃO (PERMANECE NO TOPO) -->
       <div id="voting-result-exclamation-banner"
         class="alert-pop hidden rounded-2xl border-2 px-4 py-3 flex items-start gap-3">
         <div id="voting-result-exclaim-icon"
@@ -631,6 +688,329 @@
       ]
     };
 
+    // =========================================================
+    // SISTEMA DE ÁUDIO (WEB AUDIO API - MÚSICAS AMBIENTES E SFX)
+    // =========================================================
+    const SoundManager = {
+      ctx: null,
+      muted: false,
+      currentBgmMode: null, // 'lobby' | 'clues' | 'voting' | null
+      bgmInterval: null,
+      stepIndex: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended" && !this.muted) {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      setMuted(muteState) {
+        this.muted = Boolean(muteState);
+        const iconEl = document.getElementById("audio-icon");
+        const labelEl = document.getElementById("audio-label");
+        if (iconEl) iconEl.textContent = this.muted ? "🔇" : "🔊";
+        if (labelEl) labelEl.textContent = this.muted ? "Mudo" : "Som";
+
+        if (this.muted) {
+          this.stopBgmLoop();
+        } else {
+          this.init();
+          const modeToResume = this.currentBgmMode;
+          this.currentBgmMode = null;
+          if (modeToResume) {
+            this.setBgmMode(modeToResume);
+          }
+        }
+      },
+
+      playTone({ freq = 440, type = "sine", duration = 0.25, gain = 0.04, delay = 0, slideTo = null }) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx || this.ctx.state !== "running") return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gainNode = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gainNode.gain.setValueAtTime(0.0001, now);
+        gainNode.gain.linearRampToValueAtTime(gain, now + 0.025);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      },
+
+      stopBgmLoop() {
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      },
+
+      setBgmMode(mode) {
+        if (this.currentBgmMode === mode && this.bgmInterval) return;
+        this.currentBgmMode = mode;
+        this.stopBgmLoop();
+        this.stepIndex = 0;
+
+        if (!mode || this.muted) return;
+        this.init();
+
+        if (mode === "lobby") {
+          // Toque tranquilo e acolhedor para o Lobby (arpejo lento em Dó Maior 9)
+          const lobbyNotes = [261.63, 329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 329.63];
+          const playLobbyStep = () => {
+            if (this.muted || this.currentBgmMode !== "lobby") return;
+            const note = lobbyNotes[this.stepIndex % lobbyNotes.length];
+            this.playTone({ freq: note, type: "sine", duration: 1.3, gain: 0.022 });
+            if (this.stepIndex % 4 === 0) {
+              this.playTone({ freq: 130.81, type: "triangle", duration: 2.4, gain: 0.015 });
+            }
+            this.stepIndex++;
+          };
+          playLobbyStep();
+          this.bgmInterval = setInterval(playLobbyStep, 950);
+        } else if (mode === "clues") {
+          // Toque tranquilo e investigativo para os palpites (Lá menor suave)
+          const cluesNotes = [220.00, 261.63, 329.63, 392.00, 329.63, 261.63, 246.94, 329.63];
+          const playCluesStep = () => {
+            if (this.muted || this.currentBgmMode !== "clues") return;
+            const note = cluesNotes[this.stepIndex % cluesNotes.length];
+            this.playTone({ freq: note, type: "triangle", duration: 0.9, gain: 0.02 });
+            if (this.stepIndex % 4 === 0) {
+              this.playTone({ freq: 110.00, type: "sine", duration: 2.0, gain: 0.018 });
+            }
+            this.stepIndex++;
+          };
+          playCluesStep();
+          this.bgmInterval = setInterval(playCluesStep, 780);
+        } else if (mode === "voting") {
+          // Toque mais tenso para a hora da votação (pulso grave + tensão cromática)
+          const tensionTop = [220.00, 233.08, 220.00, 207.65];
+          const playVotingStep = () => {
+            if (this.muted || this.currentBgmMode !== "voting") return;
+            // Batida grave estilo batimento cardíaco
+            this.playTone({ freq: 73.42, type: "sawtooth", duration: 0.28, gain: 0.022, slideTo: 55.0 });
+            if (this.stepIndex % 2 === 1) {
+              const highNote = tensionTop[Math.floor(this.stepIndex / 2) % tensionTop.length];
+              this.playTone({ freq: highNote, type: "triangle", duration: 0.45, gain: 0.018 });
+            }
+            this.stepIndex++;
+          };
+          playVotingStep();
+          this.bgmInterval = setInterval(playVotingStep, 480);
+        }
+      },
+
+      // Sons discretos de notificação
+      playNotifyCluesStart() {
+        this.playTone({ freq: 523.25, type: "sine", duration: 0.24, gain: 0.045, delay: 0 });
+        this.playTone({ freq: 659.25, type: "sine", duration: 0.35, gain: 0.045, delay: 0.12 });
+      },
+
+      playNotifyVotingStart() {
+        this.playTone({ freq: 392.00, type: "triangle", duration: 0.22, gain: 0.05, delay: 0 });
+        this.playTone({ freq: 311.13, type: "triangle", duration: 0.38, gain: 0.05, delay: 0.14 });
+      },
+
+      playNotifyElimination(isTie = false) {
+        if (isTie) {
+          this.playTone({ freq: 440.00, type: "sine", duration: 0.22, gain: 0.04, delay: 0 });
+          this.playTone({ freq: 440.00, type: "sine", duration: 0.28, gain: 0.04, delay: 0.16 });
+        } else {
+          this.playTone({ freq: 329.63, type: "triangle", duration: 0.26, gain: 0.05, delay: 0 });
+          this.playTone({ freq: 246.94, type: "triangle", duration: 0.45, gain: 0.05, delay: 0.15 });
+        }
+      },
+
+      playNotifyMyTurn() {
+        this.playTone({ freq: 587.33, type: "sine", duration: 0.16, gain: 0.038, delay: 0 });
+        this.playTone({ freq: 880.00, type: "sine", duration: 0.26, gain: 0.038, delay: 0.1 });
+      }
+    };
+
+    // Desbloqueia áudio na primeira interação do usuário com a página
+    document.addEventListener("pointerdown", () => SoundManager.init(), { once: true });
+    document.addEventListener("keydown", () => SoundManager.init(), { once: true });
+
+    function toggleAudioMute() {
+      SoundManager.setMuted(!SoundManager.muted);
+    }
+
+    // =========================================================
+    // NOTIFICAÇÃO DE 3 SEGUNDOS EM TELA CHEIA
+    // =========================================================
+    let fullscreenOverlayTimer = null;
+    let lastStageOverlayKey = null;
+    let lastEliminationOverlayKey = null;
+    let lastMyTurnAlertKey = null;
+
+    function showFullscreenStageOverlay({
+      badgeText = "Nova Etapa",
+      emoji = "🕵️‍♂️",
+      title = "",
+      subtitle = "",
+      extraHtml = "",
+      theme = "indigo" // 'indigo' | 'rose' | 'amber' | 'emerald'
+    }) {
+      const overlay = document.getElementById("fullscreen-stage-overlay");
+      const card = document.getElementById("fullscreen-stage-card");
+      const badge = document.getElementById("fullscreen-stage-badge");
+      const emojiEl = document.getElementById("fullscreen-stage-emoji");
+      const titleEl = document.getElementById("fullscreen-stage-title");
+      const subEl = document.getElementById("fullscreen-stage-subtitle");
+      const extraEl = document.getElementById("fullscreen-stage-extra");
+      const progressEl = document.getElementById("fullscreen-stage-progress");
+
+      const themes = {
+        indigo: {
+          card: "bg-gradient-to-b from-indigo-950 via-zinc-900 to-zinc-950 border-indigo-400 shadow-indigo-500/30",
+          badge: "bg-indigo-500/25 text-indigo-300 border border-indigo-400/50",
+          progress: "bg-indigo-400"
+        },
+        rose: {
+          card: "bg-gradient-to-b from-rose-950 via-zinc-900 to-zinc-950 border-rose-400 shadow-rose-500/35",
+          badge: "bg-rose-500/25 text-rose-300 border border-rose-400/50",
+          progress: "bg-rose-400"
+        },
+        amber: {
+          card: "bg-gradient-to-b from-amber-950 via-zinc-900 to-zinc-950 border-amber-400 shadow-amber-500/30",
+          badge: "bg-amber-400/20 text-amber-300 border border-amber-400/50",
+          progress: "bg-amber-400"
+        },
+        emerald: {
+          card: "bg-gradient-to-b from-emerald-950 via-zinc-900 to-zinc-950 border-emerald-400 shadow-emerald-500/30",
+          badge: "bg-emerald-500/20 text-emerald-300 border border-emerald-400/50",
+          progress: "bg-emerald-400"
+        }
+      };
+
+      const selectedTheme = themes[theme] || themes.indigo;
+
+      card.className = `fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 p-8 text-center shadow-2xl space-y-5 relative overflow-hidden ${selectedTheme.card}`;
+      badge.className = `inline-block text-xs font-black uppercase tracking-widest px-3.5 py-1 rounded-full ${selectedTheme.badge}`;
+      badge.textContent = badgeText;
+      emojiEl.textContent = emoji;
+      titleEl.textContent = title;
+      subEl.textContent = subtitle;
+
+      if (extraHtml) {
+        extraEl.innerHTML = extraHtml;
+        extraEl.classList.remove("hidden");
+      } else {
+        extraEl.innerHTML = "";
+        extraEl.classList.add("hidden");
+      }
+
+      // Reinicia animação da barra de 3 segundos
+      progressEl.className = `h-full rounded-full ${selectedTheme.progress}`;
+      void progressEl.offsetWidth;
+      progressEl.classList.add("progress-bar-3s");
+
+      overlay.classList.remove("hidden");
+
+      clearTimeout(fullscreenOverlayTimer);
+      fullscreenOverlayTimer = setTimeout(() => {
+        hideFullscreenOverlay();
+      }, 3000);
+    }
+
+    function hideFullscreenOverlay() {
+      clearTimeout(fullscreenOverlayTimer);
+      const overlay = document.getElementById("fullscreen-stage-overlay");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    function checkAndTriggerStageOverlays(room) {
+      // 1. Verifica se houve nova eliminação ou empate na votação
+      const alertData = room.latestVoteAlert;
+      if (alertData) {
+        const elimKey = `${room.code}_${alertData.round}_${alertData.tie ? "tie" : alertData.eliminatedName}_${alertData.votesCount}`;
+        if (lastEliminationOverlayKey !== elimKey) {
+          lastEliminationOverlayKey = elimKey;
+          SoundManager.playNotifyElimination(Boolean(alertData.tie));
+
+          if (alertData.tie) {
+            showFullscreenStageOverlay({
+              badgeText: `Votação • Rodada ${alertData.round}`,
+              emoji: "⚖️",
+              title: "Votação Empatada!",
+              subtitle: "Ninguém foi eliminado nesta rodada. Preparando próxima rodada de dicas...",
+              theme: "amber"
+            });
+            // Atualiza a chave da etapa atual para evitar sobreposição imediata
+            lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
+            return;
+          } else {
+            const roleLabel = alertData.eliminatedRoleLabel || getRoleLabel(alertData.eliminatedRole);
+            const roleBadgeClass = getRoleBadgeClass(alertData.eliminatedRole);
+            showFullscreenStageOverlay({
+              badgeText: `Eliminado • Rodada ${alertData.round}`,
+              emoji: "🚫",
+              title: `${alertData.eliminatedName} foi Eliminado!`,
+              subtitle: `Recebeu ${alertData.votesCount} ${alertData.votesCount === 1 ? "voto" : "votos"} da sala.`,
+              extraHtml: `
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-black/40 border border-zinc-700">
+                  <span class="text-xs text-zinc-400">Identidade revelada:</span>
+                  <span class="text-xs font-black uppercase px-2.5 py-0.5 rounded-lg ${roleBadgeClass}">${escapeHtml(roleLabel)}</span>
+                </div>
+              `,
+              theme: "rose"
+            });
+            lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
+            return;
+          }
+        }
+      }
+
+      // 2. Verifica troca de etapa: início da fase de palpites ou início da fase de votação
+      const stageKey = `${room.code}_${room.status}_${room.round}`;
+      if (lastStageOverlayKey === stageKey) return;
+      lastStageOverlayKey = stageKey;
+
+      if (room.status === "clues") {
+        const firstUid = room.turnOrder && room.turnOrder[room.currentTurnIndex];
+        const firstPlayer = room.players.find(p => p.uid === firstUid);
+        SoundManager.playNotifyCluesStart();
+        showFullscreenStageOverlay({
+          badgeText: `Rodada ${room.round} • Etapa 1`,
+          emoji: "💬",
+          title: "Hora das Dicas!",
+          subtitle: firstPlayer
+            ? `A rodada começou! ${firstPlayer.name} dá o primeiro palpite.`
+            : "Cada jogador deve dar uma dica sobre sua palavra secreta.",
+          theme: "indigo"
+        });
+      } else if (room.status === "voting") {
+        SoundManager.playNotifyVotingStart();
+        showFullscreenStageOverlay({
+          badgeText: `Rodada ${room.round} • Etapa 2`,
+          emoji: "🗳️",
+          title: "Hora da Votação!",
+          subtitle: "Analise os palpites e vote em quem você acha que deve ser eliminado!",
+          theme: "rose"
+        });
+      }
+    }
+
+    // =========================================================
+    // ESTADO E CONTROLES DA INTERFACE
+    // =========================================================
     let currentUser = null;
     let currentRoomCode = null;
     let currentRoomData = null;
@@ -707,8 +1087,9 @@
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && rightDrawerOpen) {
-        closeRightDrawer();
+      if (event.key === "Escape") {
+        hideFullscreenOverlay();
+        if (rightDrawerOpen) closeRightDrawer();
       }
     });
 
@@ -817,12 +1198,6 @@
       return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
     }
 
-    /**
-     * Pontuação oficial por papel:
-     * - Civis: +2 pontos para cada civil quando o grupo dos Civis vence.
-     * - Mr. White: +6 pontos quando vence (acertando palavra ao ser eliminado ou sobrevivendo até o final dos infiltrados).
-     * - Undercover: +10 pontos para cada Undercover quando os infiltrados vencem.
-     */
     function calculateMatchPoints(players, winnerTeam, mrWhiteGuessedCorrectly = false) {
       const pointsMap = {};
       players.forEach(p => {
@@ -940,6 +1315,7 @@
     });
 
     async function loginWithGoogle() {
+      SoundManager.init();
       const errEl = document.getElementById("login-error");
       errEl.classList.add("hidden");
       if (!isFirebaseConfigured || !auth) {
@@ -957,6 +1333,7 @@
     }
 
     async function loginAsGuest() {
+      SoundManager.init();
       const input = document.getElementById("guest-name-input");
       const name = input.value.trim() || "Jogador " + Math.floor(100 + Math.random() * 900);
       const uid = "guest_" + Math.random().toString(36).substring(2, 9);
@@ -986,11 +1363,15 @@
 
     async function logout() {
       closeRightDrawer();
+      hideFullscreenOverlay();
+      SoundManager.setBgmMode(null);
       if (unsubscribeRoom) unsubscribeRoom();
       currentRoomCode = null;
       currentRoomData = null;
       currentUser = null;
       lastDismissedVotingKey = null;
+      lastStageOverlayKey = null;
+      lastEliminationOverlayKey = null;
       safeSessionRemove("mrwhite_guest_user");
       safeSetUrlRoom(null);
       if (isFirebaseConfigured && auth && auth.currentUser) {
@@ -1029,6 +1410,7 @@
     }
 
     async function createRoom() {
+      SoundManager.init();
       const code = generateRoomCode();
       const roomData = {
         code,
@@ -1071,6 +1453,7 @@
     }
 
     async function joinRoomByInput() {
+      SoundManager.init();
       const input = document.getElementById("room-code-input");
       await joinRoomByCode(input.value);
     }
@@ -1122,6 +1505,8 @@
 
     function enterRoom(code) {
       currentRoomCode = code;
+      lastStageOverlayKey = null;
+      lastEliminationOverlayKey = null;
       safeSetUrlRoom(code);
 
       if (unsubscribeRoom) unsubscribeRoom();
@@ -1138,6 +1523,8 @@
     async function leaveRoom() {
       clearTimeout(botTimer);
       closeRightDrawer();
+      hideFullscreenOverlay();
+      SoundManager.setBgmMode(null);
       if (unsubscribeRoom) unsubscribeRoom();
       if (currentRoomCode && currentRoomData && currentUser) {
         const updatedPlayers = currentRoomData.players.filter(p => p.uid !== currentUser.uid);
@@ -1150,6 +1537,8 @@
       currentRoomData = null;
       secretRevealed = false;
       lastDismissedVotingKey = null;
+      lastStageOverlayKey = null;
+      lastEliminationOverlayKey = null;
       safeSetUrlRoom(null);
       showScreen("screen-home");
     }
@@ -1209,6 +1598,7 @@
     }
 
     async function startGame() {
+      SoundManager.init();
       const room = currentRoomData;
       if (!room || room.hostId !== currentUser.uid || room.players.length < 3) return;
 
@@ -1256,6 +1646,8 @@
 
       secretRevealed = false;
       lastDismissedVotingKey = null;
+      lastStageOverlayKey = null;
+      lastEliminationOverlayKey = null;
       closeRightDrawer();
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
@@ -1585,7 +1977,10 @@
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
       closeRightDrawer();
+      hideFullscreenOverlay();
       lastDismissedVotingKey = null;
+      lastStageOverlayKey = null;
+      lastEliminationOverlayKey = null;
       const resetPlayers = currentRoomData.players.map(p => ({
         ...p,
         role: null,
@@ -1698,6 +2093,14 @@
       const turnBanner = document.getElementById("my-turn-exclamation-banner");
       const showMyTurnAlert = room.status === "clues" && amIAlive && isMyTurn;
       turnBanner.classList.toggle("hidden", !showMyTurnAlert);
+
+      if (showMyTurnAlert) {
+        const myTurnKey = `${room.code}_${room.round}_${room.currentTurnIndex}`;
+        if (lastMyTurnAlertKey !== myTurnKey) {
+          lastMyTurnAlertKey = myTurnKey;
+          SoundManager.playNotifyMyTurn();
+        }
+      }
 
       const voteBanner = document.getElementById("voting-result-exclamation-banner");
       const alertData = room.latestVoteAlert;
@@ -1856,6 +2259,7 @@
       const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0 };
 
       if (room.status === "lobby") {
+        SoundManager.setBgmMode("lobby");
         showScreen("screen-lobby");
         document.getElementById("lobby-room-code").textContent = room.code;
         document.getElementById("lobby-player-count").textContent = room.players.length;
@@ -1912,6 +2316,7 @@
       }
 
       if (room.status === "gameover") {
+        SoundManager.setBgmMode("lobby");
         showScreen("screen-gameover");
         const isMrWhiteWin = room.winnerTeam === "mr_white";
         document.getElementById("gameover-emoji").textContent = isMrWhiteWin ? "🕵️‍♂️" : "🎉";
@@ -1955,7 +2360,15 @@
         return;
       }
 
+      // Música dinâmica de acordo com a etapa da partida
+      if (room.status === "clues") {
+        SoundManager.setBgmMode("clues");
+      } else if (room.status === "voting" || room.status === "mrwhite_guess") {
+        SoundManager.setBgmMode("voting");
+      }
+
       showScreen("screen-game");
+      checkAndTriggerStageOverlays(room);
       renderSecretCard(room);
 
       const me = room.players.find(p => p.uid === currentUser.uid);
