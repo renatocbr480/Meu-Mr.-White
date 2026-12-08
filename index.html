@@ -18,6 +18,12 @@
       backdrop-filter: blur(12px);
       border: 1px solid rgba(63, 63, 70, 0.5);
     }
+    .floating-drawer {
+      background: rgba(15, 15, 18, 0.96);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+    }
     details > summary {
       list-style: none;
     }
@@ -61,7 +67,7 @@
     </header>
 
     <!-- TELA 1: LOGIN -->
-    <section id="screen-login" class="glass-card rounded-2xl p-6 shadow-2xl space-y-6 hidden">
+    <section id="screen-login" class="glass-card rounded-2xl p-6 shadow-2xl space-y-6">
       <div class="text-center space-y-2">
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 text-3xl mb-1">
           🕵️‍♂️
@@ -200,9 +206,7 @@
           </button>
         </div>
 
-        <div id="lobby-players-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-          <!-- Renderizado via JS -->
-        </div>
+        <div id="lobby-players-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
       </div>
 
       <div id="lobby-host-actions" class="hidden pt-1">
@@ -217,9 +221,77 @@
 
     <!-- TELA 4: PARTIDA ATIVA -->
     <section id="screen-game" class="space-y-3.5 hidden">
+
+      <!-- BARRA FLUTUANTE SUPERIOR DIREITA + MENU SUSPENSO LATERAL -->
+      <div id="right-floating-hud" class="fixed top-3 right-3 z-40 flex flex-col items-end gap-2">
+        <button id="btn-toggle-right-drawer" onclick="toggleRightDrawer()"
+          class="flex items-center gap-2 bg-zinc-900/95 hover:bg-zinc-800 text-white border border-indigo-500/45 rounded-xl px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md transition active:scale-[0.98]">
+          <span class="text-sm">📋</span>
+          <span class="text-xs font-bold tracking-tight">Registros</span>
+          <span id="drawer-total-badge" class="text-[10px] font-extrabold bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-1.5 py-0.5 rounded-full">0</span>
+          <span id="drawer-chevron" class="text-[10px] text-zinc-400 transition-transform">▾</span>
+        </button>
+
+        <!-- Painel Flutuante Lateral Direito -->
+        <aside id="right-floating-drawer"
+          class="floating-drawer hidden w-[min(92vw,340px)] max-h-[78vh] overflow-y-auto rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between border-b border-zinc-800/90 pb-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 block">Painel Lateral</span>
+              <h3 class="text-xs font-bold text-white">Dicas, Votos e Histórico</h3>
+            </div>
+            <button onclick="closeRightDrawer()" title="Fechar painel"
+              class="w-7 h-7 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-bold flex items-center justify-center transition">
+              ✕
+            </button>
+          </div>
+
+          <!-- 1. REGISTRO DE DICAS -->
+          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">📝</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Dicas</span>
+              </div>
+              <span id="clues-count-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+            </div>
+            <div id="clues-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
+              <p class="text-xs text-zinc-500 italic py-1">Nenhuma dica registrada ainda.</p>
+            </div>
+          </div>
+
+          <!-- 2. REGISTRO DE VOTOS -->
+          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">📊</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Votos</span>
+              </div>
+              <span id="votes-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+            </div>
+            <div id="votes-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
+              <p class="text-xs text-zinc-500 italic py-1">Nenhum voto registrado ainda.</p>
+            </div>
+          </div>
+
+          <!-- 3. HISTÓRICO DE RODADAS -->
+          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">🗂️</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Histórico de Rodadas</span>
+              </div>
+              <span id="rounds-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+            </div>
+            <div id="rounds-history-container" class="space-y-2 max-h-52 overflow-y-auto pr-0.5">
+              <p class="text-xs text-zinc-500 italic py-1">Nenhuma rodada encerrada ainda.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
       
       <!-- Barra Superior da Partida -->
-      <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between">
+      <div class="glass-card rounded-2xl p-3.5 pr-28 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-2.5 py-1 rounded-lg">
             Rodada <span id="game-round-num">1</span>
@@ -245,13 +317,13 @@
         </div>
       </div>
 
-      <!-- AVISO DE ESPECTADOR (Aparece apenas para quem já foi eliminado) -->
+      <!-- AVISO DE ESPECTADOR -->
       <div id="spectator-banner" class="hidden bg-rose-950/50 border border-rose-500/40 rounded-2xl p-4 text-center space-y-1">
         <span class="inline-block text-xs font-bold uppercase tracking-wider text-rose-400">👻 Você foi eliminado da partida</span>
         <p class="text-xs text-zinc-300">Você não participa mais dos palpites nem das votações desta partida, mas pode acompanhar tudo ao vivo por aqui.</p>
       </div>
 
-      <!-- DESTAQUE DA RODADA ATUAL (JOGADORES, PALPITES E VOTOS EM DESTAQUE) -->
+      <!-- DESTAQUE DA RODADA ATUAL -->
       <div id="current-round-spotlight" class="glass-card rounded-2xl p-4 border-indigo-500/35 space-y-3.5">
         <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
           <div>
@@ -263,12 +335,9 @@
           </span>
         </div>
 
-        <!-- Jogadores da rodada em destaque com seus palpites e votos -->
-        <div id="spotlight-players-grid" class="space-y-2">
-          <!-- Renderizado via JS -->
-        </div>
+        <div id="spotlight-players-grid" class="space-y-2"></div>
 
-        <!-- Ação de Palpite na Rodada Atual (Fase de Dicas) -->
+        <!-- Ação de Palpite na Rodada Atual -->
         <div id="phase-clues-area" class="pt-2 border-t border-zinc-800/80 space-y-3 hidden">
           <div id="turn-indicator-box" class="bg-zinc-900/95 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
@@ -300,7 +369,7 @@
           </div>
         </div>
 
-        <!-- Ação de Voto na Rodada Atual (Fase de Votação) -->
+        <!-- Ação de Voto na Rodada Atual -->
         <div id="phase-voting-area" class="pt-2 border-t border-zinc-800/80 space-y-3 hidden">
           <div class="flex items-center justify-between">
             <div>
@@ -312,9 +381,7 @@
             </span>
           </div>
 
-          <div id="voting-options-list" class="grid grid-cols-1 gap-2">
-            <!-- Renderizado via JS -->
-          </div>
+          <div id="voting-options-list" class="grid grid-cols-1 gap-2"></div>
 
           <p id="voted-confirmation-msg" class="hidden text-xs text-emerald-400 font-medium text-center py-1.5">
             ✓ Seu voto foi registrado! Aguardando os demais jogadores ativos...
@@ -350,58 +417,7 @@
         </div>
       </div>
 
-      <!-- MENU SUSPENSO 1: REGISTRO DE DICAS -->
-      <details class="glass-card rounded-2xl overflow-hidden group">
-        <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/40 transition">
-          <div class="flex items-center gap-2">
-            <span class="text-base">📝</span>
-            <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Registro de Dicas</span>
-            <span id="clues-count-badge" class="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-semibold">0</span>
-          </div>
-          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
-        </summary>
-        <div id="clues-history-container" class="px-3.5 pb-3.5 pt-1 border-t border-zinc-800/70 space-y-3 max-h-64 overflow-y-auto">
-          <p class="text-xs text-zinc-500 italic py-2">Nenhuma dica registrada ainda.</p>
-        </div>
-      </details>
-
-      <!-- MENU SUSPENSO 2: REGISTRO DE VOTOS -->
-      <details class="glass-card rounded-2xl overflow-hidden group">
-        <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/40 transition">
-          <div class="flex items-center gap-2">
-            <span class="text-base">📊</span>
-            <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Registro de Votos</span>
-            <span id="votes-history-badge" class="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-semibold">0</span>
-          </div>
-          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
-        </summary>
-        <div id="votes-history-container" class="px-3.5 pb-3.5 pt-1 border-t border-zinc-800/70 space-y-2.5 max-h-60 overflow-y-auto">
-          <p class="text-xs text-zinc-500 italic py-2">Nenhum voto registrado ainda.</p>
-        </div>
-      </details>
-
-      <!-- MENU SUSPENSO 3: HISTÓRICO DE RODADAS ENCERRADAS -->
-      <details class="glass-card rounded-2xl overflow-hidden group">
-        <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/40 transition">
-          <div class="flex items-center gap-2">
-            <span class="text-base">🗂️</span>
-            <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Histórico de Rodadas</span>
-            <span id="rounds-history-badge" class="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-semibold">0</span>
-          </div>
-          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-          </svg>
-        </summary>
-        <div id="rounds-history-container" class="px-3.5 pb-3.5 pt-1 border-t border-zinc-800/70 space-y-2.5 max-h-72 overflow-y-auto">
-          <p class="text-xs text-zinc-500 italic py-2">Nenhuma rodada encerrada ainda.</p>
-        </div>
-      </details>
-
-      <!-- LISTAS SEPARADAS: EM JOGO vs ELIMINADOS (ESPECTADORES) -->
+      <!-- LISTAS SEPARADAS: EM JOGO vs ELIMINADOS -->
       <div class="glass-card rounded-2xl p-3.5 space-y-3">
         <div>
           <div class="flex items-center justify-between mb-2">
@@ -410,9 +426,7 @@
               Em Jogo (<span id="alive-count">0</span>)
             </span>
           </div>
-          <div id="game-alive-list" class="flex flex-wrap gap-1.5">
-            <!-- Chips dos jogadores ativos -->
-          </div>
+          <div id="game-alive-list" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div id="eliminated-section" class="pt-2.5 border-t border-zinc-800/80 hidden">
@@ -422,9 +436,7 @@
               Eliminados / Espectadores (<span id="eliminated-count">0</span>)
             </span>
           </div>
-          <div id="game-eliminated-list" class="flex flex-wrap gap-1.5">
-            <!-- Chips dos jogadores eliminados -->
-          </div>
+          <div id="game-eliminated-list" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
 
@@ -451,9 +463,7 @@
 
       <div class="space-y-2 text-left">
         <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Papéis dos Jogadores</span>
-        <div id="gameover-roles-list" class="space-y-1.5">
-          <!-- Lista final -->
-        </div>
+        <div id="gameover-roles-list" class="space-y-1.5"></div>
       </div>
 
       <div id="gameover-host-actions" class="hidden pt-2">
@@ -468,15 +478,12 @@
 
   </div>
 
-  <!-- Firebase SDKs (Compat para rodar direto no navegador sem build) -->
+  <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // =========================================================================
-    // 1. CONFIGURAÇÃO DO FIREBASE (MESMO PROJETO DO MINHA ADEDONHA)
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCWrA3axgkVdb4W0oH_7BubIvM9P5zgUeY",
       authDomain: "jogo-abc-e1d09.firebaseapp.com",
@@ -491,15 +498,16 @@
     let auth = null;
     let db = null;
 
-    if (isFirebaseConfigured) {
-      firebase.initializeApp(firebaseConfig);
-      auth = firebase.auth();
-      db = firebase.firestore();
+    if (isFirebaseConfigured && typeof firebase !== "undefined") {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+      } catch (e) {
+        console.warn("Firebase init fallback:", e);
+      }
     }
 
-    // =========================================================================
-    // 2. BANCO DE PALAVRAS (PARES: [CIDADÃO COMUM, UNDERCOVER])
-    // =========================================================================
     const WORD_BANK = {
       comidas: [
         ["Pizza", "Esfiha"], ["Café", "Chá"], ["Hambúrguer", "Cachorro-quente"],
@@ -533,53 +541,124 @@
       ]
     };
 
-    // =========================================================================
-    // 3. ESTADO GLOBAL E ABSTRAÇÃO DE BANCO EM TEMPO REAL
-    // =========================================================================
     let currentUser = null;
     let currentRoomCode = null;
     let currentRoomData = null;
     let unsubscribeRoom = null;
     let secretRevealed = false;
+    let rightDrawerOpen = false;
     let botTimer = null;
+
+    function setRightDrawerState(open) {
+      rightDrawerOpen = Boolean(open);
+      const drawer = document.getElementById("right-floating-drawer");
+      const chevron = document.getElementById("drawer-chevron");
+      if (drawer) drawer.classList.toggle("hidden", !rightDrawerOpen);
+      if (chevron) chevron.style.transform = rightDrawerOpen ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function toggleRightDrawer() {
+      setRightDrawerState(!rightDrawerOpen);
+    }
+
+    function closeRightDrawer() {
+      setRightDrawerState(false);
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!rightDrawerOpen) return;
+      const hud = document.getElementById("right-floating-hud");
+      if (hud && !hud.contains(event.target)) {
+        closeRightDrawer();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && rightDrawerOpen) {
+        closeRightDrawer();
+      }
+    });
+
+    function safeGetUrlRoom() {
+      try {
+        if (!window.location.href.startsWith("http")) return null;
+        return new URL(window.location.href).searchParams.get("sala");
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetUrlRoom(code) {
+      try {
+        if (!window.location.href.startsWith("http")) return;
+        const url = new URL(window.location.href);
+        if (code) url.searchParams.set("sala", code);
+        else url.searchParams.delete("sala");
+        window.history.replaceState({}, "", url);
+      } catch (e) {}
+    }
+
+    function safeSessionGet(key) {
+      try { return sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeSessionSet(key, val) {
+      try { sessionStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function safeSessionRemove(key) {
+      try { sessionStorage.removeItem(key); } catch (e) {}
+    }
 
     const Store = {
       async getRoom(code) {
-        if (isFirebaseConfigured) {
+        if (isFirebaseConfigured && db) {
           const snap = await db.collection("mrwhite_rooms").doc(code).get();
           return snap.exists ? snap.data() : null;
         }
-        const raw = localStorage.getItem("mrwhite_room_" + code);
-        return raw ? JSON.parse(raw) : null;
+        try {
+          const raw = localStorage.getItem("mrwhite_room_" + code);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
       },
       async setRoom(code, data) {
-        if (isFirebaseConfigured) {
+        if (isFirebaseConfigured && db) {
           await db.collection("mrwhite_rooms").doc(code).set(data);
         } else {
-          localStorage.setItem("mrwhite_room_" + code, JSON.stringify(data));
-          window.dispatchEvent(new Event("local-room-update"));
+          try {
+            localStorage.setItem("mrwhite_room_" + code, JSON.stringify(data));
+            window.dispatchEvent(new Event("local-room-update"));
+          } catch (e) {}
         }
       },
       async updateRoom(code, partial) {
-        if (isFirebaseConfigured) {
+        if (isFirebaseConfigured && db) {
           await db.collection("mrwhite_rooms").doc(code).update(partial);
         } else {
           const current = await this.getRoom(code);
           if (!current) return;
           const updated = { ...current, ...partial };
-          localStorage.setItem("mrwhite_room_" + code, JSON.stringify(updated));
-          window.dispatchEvent(new Event("local-room-update"));
+          try {
+            localStorage.setItem("mrwhite_room_" + code, JSON.stringify(updated));
+            window.dispatchEvent(new Event("local-room-update"));
+          } catch (e) {}
         }
       },
       listenRoom(code, callback) {
-        if (isFirebaseConfigured) {
+        if (isFirebaseConfigured && db) {
           return db.collection("mrwhite_rooms").doc(code).onSnapshot(snap => {
             callback(snap.exists ? snap.data() : null);
           });
         } else {
           const handler = () => {
-            const raw = localStorage.getItem("mrwhite_room_" + code);
-            callback(raw ? JSON.parse(raw) : null);
+            try {
+              const raw = localStorage.getItem("mrwhite_room_" + code);
+              callback(raw ? JSON.parse(raw) : null);
+            } catch (e) {
+              callback(null);
+            }
           };
           window.addEventListener("storage", (e) => {
             if (e.key === "mrwhite_room_" + code) handler();
@@ -605,30 +684,37 @@
       return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
     }
 
-    // =========================================================================
-    // 4. INICIALIZAÇÃO E AUTENTICAÇÃO
-    // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       const badge = document.getElementById("connection-badge");
-      if (isFirebaseConfigured) {
+      showScreen("screen-login");
+
+      if (isFirebaseConfigured && auth) {
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online (Firebase)`;
-        auth.onAuthStateChanged(async user => {
-          if (user) {
-            await setLoggedUser({
-              uid: user.uid,
-              name: user.displayName || "Jogador",
-              photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
-            });
-          } else {
-            document.getElementById("btn-google-login").classList.remove("hidden");
-            showScreen("screen-login");
-          }
-        });
+        try {
+          auth.onAuthStateChanged(async user => {
+            if (user) {
+              await setLoggedUser({
+                uid: user.uid,
+                name: user.displayName || "Jogador",
+                photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
+              });
+            } else {
+              document.getElementById("btn-google-login").classList.remove("hidden");
+              showScreen("screen-login");
+            }
+          });
+        } catch (e) {
+          showScreen("screen-login");
+        }
       } else {
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Modo Teste Local`;
-        const saved = sessionStorage.getItem("mrwhite_guest_user");
+        const saved = safeSessionGet("mrwhite_guest_user");
         if (saved) {
-          setLoggedUser(JSON.parse(saved));
+          try {
+            setLoggedUser(JSON.parse(saved));
+          } catch (e) {
+            showScreen("screen-login");
+          }
         } else {
           showScreen("screen-login");
         }
@@ -638,8 +724,8 @@
     async function loginWithGoogle() {
       const errEl = document.getElementById("login-error");
       errEl.classList.add("hidden");
-      if (!isFirebaseConfigured) {
-        errEl.textContent = "Para usar o Login do Google, preencha o objeto firebaseConfig no código.";
+      if (!isFirebaseConfigured || !auth) {
+        errEl.textContent = "Para usar o Login do Google, abra o arquivo via servidor/HTTPS e configure o Firebase.";
         errEl.classList.remove("hidden");
         return;
       }
@@ -647,7 +733,7 @@
         const provider = new firebase.auth.GoogleAuthProvider();
         await auth.signInWithPopup(provider);
       } catch (err) {
-        errEl.textContent = "Erro ao conectar com Google: " + err.message;
+        errEl.textContent = "Erro ao conectar com Google: " + (err.message || err);
         errEl.classList.remove("hidden");
       }
     }
@@ -661,7 +747,7 @@
         name,
         photo: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`
       };
-      sessionStorage.setItem("mrwhite_guest_user", JSON.stringify(userObj));
+      safeSessionSet("mrwhite_guest_user", JSON.stringify(userObj));
       await setLoggedUser(userObj);
     }
 
@@ -672,7 +758,7 @@
       document.getElementById("user-name").textContent = userObj.name;
       document.getElementById("user-avatar").src = userObj.photo;
 
-      const urlRoom = new URLSearchParams(window.location.search).get("sala");
+      const urlRoom = safeGetUrlRoom();
       if (urlRoom && !currentRoomCode) {
         await joinRoomByCode(urlRoom);
       } else {
@@ -681,16 +767,15 @@
     }
 
     async function logout() {
+      closeRightDrawer();
       if (unsubscribeRoom) unsubscribeRoom();
       currentRoomCode = null;
       currentRoomData = null;
       currentUser = null;
-      sessionStorage.removeItem("mrwhite_guest_user");
-      const url = new URL(window.location.href);
-      url.searchParams.delete("sala");
-      window.history.replaceState({}, "", url);
-      if (isFirebaseConfigured && auth.currentUser) {
-        await auth.signOut();
+      safeSessionRemove("mrwhite_guest_user");
+      safeSetUrlRoom(null);
+      if (isFirebaseConfigured && auth && auth.currentUser) {
+        try { await auth.signOut(); } catch (e) {}
       }
       document.getElementById("user-pill").classList.add("hidden");
       document.getElementById("btn-google-login").classList.remove("hidden");
@@ -699,14 +784,16 @@
 
     function showScreen(screenId) {
       ["screen-login", "screen-home", "screen-lobby", "screen-game", "screen-gameover"].forEach(id => {
-        document.getElementById(id).classList.add("hidden");
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
       });
-      document.getElementById(screenId).classList.remove("hidden");
+      const target = document.getElementById(screenId);
+      if (target) target.classList.remove("hidden");
+      if (screenId !== "screen-game") {
+        closeRightDrawer();
+      }
     }
 
-    // =========================================================================
-    // 5. GERENCIAMENTO DE SALAS (LOBBY E CONFIGURAÇÃO DE PAPÉIS)
-    // =========================================================================
     function generateRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
@@ -810,9 +897,7 @@
 
     function enterRoom(code) {
       currentRoomCode = code;
-      const url = new URL(window.location.href);
-      url.searchParams.set("sala", code);
-      window.history.replaceState({}, "", url);
+      safeSetUrlRoom(code);
 
       if (unsubscribeRoom) unsubscribeRoom();
       unsubscribeRoom = Store.listenRoom(code, (data) => {
@@ -827,6 +912,7 @@
 
     async function leaveRoom() {
       clearTimeout(botTimer);
+      closeRightDrawer();
       if (unsubscribeRoom) unsubscribeRoom();
       if (currentRoomCode && currentRoomData && currentUser) {
         const updatedPlayers = currentRoomData.players.filter(p => p.uid !== currentUser.uid);
@@ -838,21 +924,20 @@
       currentRoomCode = null;
       currentRoomData = null;
       secretRevealed = false;
-      const url = new URL(window.location.href);
-      url.searchParams.delete("sala");
-      window.history.replaceState({}, "", url);
+      safeSetUrlRoom(null);
       showScreen("screen-home");
     }
 
     async function copyRoomLink() {
-      const url = new URL(window.location.href);
-      url.searchParams.set("sala", currentRoomCode);
       const btn = document.getElementById("btn-copy-code");
+      const textToCopy = window.location.href.startsWith("http")
+        ? (() => { const u = new URL(window.location.href); u.searchParams.set("sala", currentRoomCode); return u.toString(); })()
+        : `Código da sala Mr. White: ${currentRoomCode}`;
       try {
-        await navigator.clipboard.writeText(url.toString());
-        btn.textContent = "✓ Link Copiado!";
+        await navigator.clipboard.writeText(textToCopy);
+        btn.textContent = "✓ Copiado!";
       } catch (e) {
-        prompt("Copie o link da sala:", url.toString());
+        prompt("Copie o código/link da sala:", textToCopy);
       }
       setTimeout(() => btn.textContent = "🔗 Copiar Link", 1800);
     }
@@ -895,9 +980,6 @@
       await Store.updateRoom(currentRoomCode, { players });
     }
 
-    // =========================================================================
-    // 6. INÍCIO E LÓGICA DA PARTIDA
-    // =========================================================================
     async function startGame() {
       const room = currentRoomData;
       if (!room || room.hostId !== currentUser.uid || room.players.length < 3) return;
@@ -939,6 +1021,7 @@
       }
 
       secretRevealed = false;
+      closeRightDrawer();
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
         players: updatedPlayers,
@@ -1224,6 +1307,7 @@
 
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      closeRightDrawer();
       const resetPlayers = currentRoomData.players.map(p => ({
         ...p,
         role: null,
@@ -1245,9 +1329,6 @@
       });
     }
 
-    // =========================================================================
-    // 7. SIMULAÇÃO DE BOTS PARA TESTE SOLO
-    // =========================================================================
     function scheduleBotAutomation(room) {
       clearTimeout(botTimer);
       if (room.hostId !== currentUser.uid) return;
@@ -1291,9 +1372,6 @@
       }
     }
 
-    // =========================================================================
-    // 8. RENDERIZAÇÃO DA INTERFACE
-    // =========================================================================
     function toggleSecretVisibility() {
       secretRevealed = !secretRevealed;
       if (currentRoomData) renderSecretCard(currentRoomData);
@@ -1513,7 +1591,6 @@
         return;
       }
 
-      // FASES ATIVAS DO JOGO (clues, voting, mrwhite_guess)
       showScreen("screen-game");
       renderSecretCard(room);
 
@@ -1569,7 +1646,7 @@
         if (!amIAlive) {
           optionsList.innerHTML = `
             <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 text-center text-xs text-zinc-400">
-              Você foi eliminado e não pode votar. Acompanhe os votos no menu suspenso abaixo.
+              Você foi eliminado e não pode votar. Acompanhe os votos no menu suspenso lateral.
             </div>
           `;
           document.getElementById("voted-confirmation-msg").classList.add("hidden");
@@ -1616,6 +1693,12 @@
       renderVotesDropdown(room);
       renderRoundsHistoryDropdown(room);
 
+      const cluesCount = (room.clues || []).length;
+      const currentVotesCount = Object.keys(room.votes || {}).length;
+      const pastVotesCount = (room.voteHistory || []).reduce((acc, r) => acc + (r.entries ? r.entries.length : 0), 0);
+      const roundsCount = (room.roundHistory || []).length;
+      document.getElementById("drawer-total-badge").textContent = cluesCount + currentVotesCount + pastVotesCount + roundsCount;
+
       const alivePlayers = room.players.filter(p => p.alive);
       const eliminatedPlayers = room.players.filter(p => !p.alive);
 
@@ -1651,7 +1734,7 @@
       badge.textContent = room.clues.length;
 
       if (room.clues.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhuma dica registrada ainda.</p>`;
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-1">Nenhuma dica registrada ainda.</p>`;
         return;
       }
 
@@ -1662,12 +1745,12 @@
       });
 
       container.innerHTML = Object.entries(byRound).map(([roundNum, list]) => `
-        <div class="space-y-1.5 pt-1">
+        <div class="space-y-1 pt-0.5">
           <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block">Rodada ${roundNum}</span>
           ${list.map(item => `
-            <div class="flex items-center justify-between bg-zinc-900/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-xs">
-              <span class="font-medium text-zinc-300">${escapeHtml(item.name)}</span>
-              <span class="font-bold text-white bg-zinc-800 px-2 py-0.5 rounded">"${escapeHtml(item.text)}"</span>
+            <div class="flex items-center justify-between bg-zinc-950/80 border border-zinc-800/80 rounded-lg px-2 py-1 text-xs">
+              <span class="font-medium text-zinc-300 truncate">${escapeHtml(item.name)}</span>
+              <span class="font-bold text-white bg-zinc-800 px-2 py-0.5 rounded ml-2 flex-shrink-0">"${escapeHtml(item.text)}"</span>
             </div>
           `).join("")}
         </div>
@@ -1692,7 +1775,7 @@
       badge.textContent = totalRecorded;
 
       if (totalRecorded === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhum voto registrado ainda.</p>`;
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-1">Nenhum voto registrado ainda.</p>`;
         return;
       }
 
@@ -1700,13 +1783,13 @@
 
       if (room.status === "voting" && currentVotesEntries.length > 0) {
         html += `
-          <div class="space-y-1.5 pt-1">
+          <div class="space-y-1 pt-0.5">
             <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Votação Atual (Rodada ${room.round})</span>
             ${currentVotesEntries.map(v => `
-              <div class="flex items-center justify-between bg-zinc-900/90 border border-amber-500/20 rounded-lg px-2.5 py-1.5 text-xs">
-                <span class="text-zinc-200 font-medium">${escapeHtml(v.voterName)}</span>
-                <span class="text-zinc-500 text-[11px]">votou em</span>
-                <span class="text-rose-400 font-bold">${escapeHtml(v.targetName)}</span>
+              <div class="flex items-center justify-between gap-1 bg-zinc-950/85 border border-amber-500/20 rounded-lg px-2 py-1 text-xs">
+                <span class="text-zinc-200 font-medium truncate">${escapeHtml(v.voterName)}</span>
+                <span class="text-zinc-500 text-[10px] flex-shrink-0">→</span>
+                <span class="text-rose-400 font-bold truncate">${escapeHtml(v.targetName)}</span>
               </div>
             `).join("")}
           </div>
@@ -1719,18 +1802,18 @@
           : "";
 
         html += `
-          <div class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between gap-2">
+          <div class="space-y-1 pt-0.5">
+            <div class="flex items-center justify-between gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Rodada ${record.round}</span>
-              <span class="text-[10px] font-semibold ${record.tie ? "text-zinc-400" : "text-rose-400"}">
-                ${record.tie ? "Empate (ninguém saiu)" : `Eliminado: ${escapeHtml(record.eliminatedName)}${roleTag}`}
+              <span class="text-[10px] font-semibold truncate ${record.tie ? "text-zinc-400" : "text-rose-400"}">
+                ${record.tie ? "Empate" : `Saiu: ${escapeHtml(record.eliminatedName)}${roleTag}`}
               </span>
             </div>
             ${record.entries.map(v => `
-              <div class="flex items-center justify-between bg-zinc-900/70 border border-zinc-800/70 rounded-lg px-2.5 py-1.5 text-xs">
-                <span class="text-zinc-300">${escapeHtml(v.voterName)}</span>
-                <span class="text-zinc-500 text-[11px]">votou em</span>
-                <span class="text-rose-300 font-semibold">${escapeHtml(v.targetName)}</span>
+              <div class="flex items-center justify-between gap-1 bg-zinc-950/75 border border-zinc-800/70 rounded-lg px-2 py-1 text-xs">
+                <span class="text-zinc-300 truncate">${escapeHtml(v.voterName)}</span>
+                <span class="text-zinc-500 text-[10px] flex-shrink-0">→</span>
+                <span class="text-rose-300 font-semibold truncate">${escapeHtml(v.targetName)}</span>
               </div>
             `).join("")}
           </div>
@@ -1748,32 +1831,32 @@
       badge.textContent = roundHistory.length;
 
       if (roundHistory.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-2">Nenhuma rodada encerrada ainda.</p>`;
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-1">Nenhuma rodada encerrada ainda.</p>`;
         return;
       }
 
       container.innerHTML = roundHistory.slice().reverse().map(item => {
         const outcomeHtml = item.tie
-          ? `<div class="rounded-lg bg-zinc-800/70 border border-zinc-700/70 px-2.5 py-2 text-xs text-zinc-300">
-               ⚖️ <strong>Empate nos votos:</strong> ninguém foi eliminado nesta rodada.
+          ? `<div class="rounded-lg bg-zinc-800/70 border border-zinc-700/70 px-2 py-1.5 text-[11px] text-zinc-300">
+               ⚖️ <strong>Empate:</strong> ninguém eliminado.
              </div>`
-          : `<div class="rounded-lg bg-rose-950/35 border border-rose-500/35 px-2.5 py-2 flex items-center justify-between gap-2">
-               <div class="text-xs">
-                 <span class="text-rose-300 font-bold">🚫 Eliminado pelos votos:</span>
-                 <span class="text-white font-extrabold ml-1">${escapeHtml(item.eliminatedName)}</span>
-                 <span class="text-[11px] text-zinc-400 ml-1">(${item.votesCount} ${item.votesCount === 1 ? "voto" : "votos"})</span>
+          : `<div class="rounded-lg bg-rose-950/35 border border-rose-500/35 px-2 py-1.5 flex items-center justify-between gap-1.5">
+               <div class="text-[11px] min-w-0 truncate">
+                 <span class="text-rose-300 font-bold">🚫</span>
+                 <span class="text-white font-extrabold">${escapeHtml(item.eliminatedName)}</span>
+                 <span class="text-zinc-400">(${item.votesCount}v)</span>
                </div>
-               <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md flex-shrink-0 ${getRoleBadgeClass(item.eliminatedRole)}">
+               <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded flex-shrink-0 ${getRoleBadgeClass(item.eliminatedRole)}">
                  ${escapeHtml(item.eliminatedRoleLabel || getRoleLabel(item.eliminatedRole))}
                </span>
              </div>`;
 
         const cluesHtml = (item.clues && item.clues.length > 0)
           ? `<div class="space-y-1">
-               <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Palpites da rodada</span>
-               <div class="flex flex-wrap gap-1.5">
+               <span class="text-[9px] font-bold uppercase tracking-wider text-zinc-400 block">Palpites</span>
+               <div class="flex flex-wrap gap-1">
                  ${item.clues.map(c => `
-                   <span class="text-[11px] bg-zinc-900 border border-zinc-800 rounded-md px-2 py-0.5 text-zinc-300">
+                   <span class="text-[10px] bg-zinc-950 border border-zinc-800 rounded px-1.5 py-0.5 text-zinc-300">
                      <strong>${escapeHtml(c.name)}:</strong> "${escapeHtml(c.text)}"
                    </span>
                  `).join("")}
@@ -1782,18 +1865,18 @@
           : "";
 
         return `
-          <details class="rounded-xl bg-zinc-900/85 border border-zinc-800 overflow-hidden">
-            <summary class="px-3 py-2.5 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/50 transition">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-extrabold text-indigo-300">Rodada ${item.round}</span>
+          <details class="rounded-xl bg-zinc-950/85 border border-zinc-800 overflow-hidden">
+            <summary class="px-2.5 py-2 flex items-center justify-between cursor-pointer select-none hover:bg-zinc-800/50 transition">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[11px] font-extrabold text-indigo-300 flex-shrink-0">R${item.round}</span>
                 ${item.tie
                   ? `<span class="text-[11px] text-zinc-400 truncate">· Empate</span>`
-                  : `<span class="text-[11px] text-rose-300 font-semibold truncate">· Saiu ${escapeHtml(item.eliminatedName)} (${escapeHtml(item.eliminatedRoleLabel || getRoleLabel(item.eliminatedRole))})</span>`
+                  : `<span class="text-[11px] text-rose-300 font-semibold truncate">· ${escapeHtml(item.eliminatedName)} (${escapeHtml(item.eliminatedRoleLabel || getRoleLabel(item.eliminatedRole))})</span>`
                 }
               </div>
-              <span class="text-[10px] font-semibold text-zinc-400 flex-shrink-0">Ver detalhes ▾</span>
+              <span class="text-[10px] font-semibold text-zinc-400 flex-shrink-0">▾</span>
             </summary>
-            <div class="px-3 pb-3 pt-1 border-t border-zinc-800/70 space-y-2">
+            <div class="px-2.5 pb-2.5 pt-1 border-t border-zinc-800/70 space-y-1.5">
               ${outcomeHtml}
               ${cluesHtml}
             </div>
