@@ -731,6 +731,35 @@
         </div>
       </div>
 
+      <!-- CAIXA DE PAPÉIS RESTANTES NA PARTIDA -->
+      <div id="remaining-roles-card" class="glass-card rounded-2xl p-3.5 border-zinc-800/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">
+            🧩 Papéis Restantes na Partida
+          </span>
+          <span id="remaining-roles-total" class="text-[10px] font-bold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">
+            0 vivos
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl bg-indigo-500/15 border border-indigo-500/40 px-2.5 py-2 text-center">
+            <span id="remaining-mrwhite-count" class="text-lg font-black text-indigo-300 block leading-tight">0</span>
+            <span class="text-[10px] font-extrabold text-indigo-300 block mt-0.5 truncate">🕵️‍♂️ Mr. White</span>
+          </div>
+
+          <div class="rounded-xl bg-amber-500/15 border border-amber-500/40 px-2.5 py-2 text-center">
+            <span id="remaining-undercover-count" class="text-lg font-black text-amber-300 block leading-tight">0</span>
+            <span class="text-[10px] font-extrabold text-amber-300 block mt-0.5 truncate">🎭 Undercover</span>
+          </div>
+
+          <div class="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-2 text-center">
+            <span id="remaining-civil-count" class="text-lg font-black text-emerald-300 block leading-tight">0</span>
+            <span class="text-[10px] font-extrabold text-emerald-300 block mt-0.5 truncate">🛡️ Cidadão Comum</span>
+          </div>
+        </div>
+      </div>
+
       <!-- LISTAS SEPARADAS: EM JOGO vs ELIMINADOS -->
       <div class="glass-card rounded-2xl p-3.5 space-y-3">
         <div>
@@ -2774,6 +2803,23 @@
       }).join("");
     }
 
+    function renderRemainingRolesBox(room) {
+      const alivePlayers = (room.players || []).filter(p => p.alive);
+      const mrWhiteAlive = alivePlayers.filter(p => p.role === "mr_white").length;
+      const undercoverAlive = alivePlayers.filter(p => p.role === "undercover").length;
+      const civilAlive = alivePlayers.filter(p => p.role === "civil").length;
+
+      const totalEl = document.getElementById("remaining-roles-total");
+      const mwEl = document.getElementById("remaining-mrwhite-count");
+      const ucEl = document.getElementById("remaining-undercover-count");
+      const cvEl = document.getElementById("remaining-civil-count");
+
+      if (totalEl) totalEl.textContent = `${alivePlayers.length} ${alivePlayers.length === 1 ? "vivo" : "vivos"}`;
+      if (mwEl) mwEl.textContent = mrWhiteAlive;
+      if (ucEl) ucEl.textContent = undercoverAlive;
+      if (cvEl) cvEl.textContent = civilAlive;
+    }
+
     function renderDrawerScoreboard(room) {
       const container = document.getElementById("drawer-scoreboard-container");
       const toggleBtn = document.getElementById("btn-drawer-podium-toggle");
@@ -2978,6 +3024,7 @@
       }
 
       renderCurrentRoundSpotlight(room, amIAlive);
+      renderRemainingRolesBox(room);
 
       document.getElementById("phase-voting-area").classList.toggle("hidden", room.status !== "voting");
       document.getElementById("phase-mrwhite-guess-area").classList.toggle("hidden", room.status !== "mrwhite_guess");
