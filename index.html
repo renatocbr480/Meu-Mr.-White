@@ -39,7 +39,7 @@
       animation: overlayZoomIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @keyframes overlayZoomIn {
-      0% { opacity: 0; transform: scale(1.08); }
+      0% { opacity: 0; transform: scale(1.06); }
       100% { opacity: 1; transform: scale(1); }
     }
     .progress-bar-3s {
@@ -67,10 +67,47 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
 
+  <!-- TELA CHEIA: SORTEIO DE PAPÉIS AO INICIAR PARTIDA (FECHA APENAS QUANDO O JOGADOR FECHAR) -->
+  <div id="role-reveal-fullscreen"
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-6 backdrop-blur-xl bg-zinc-950/95 select-none">
+    <div id="role-reveal-card"
+      class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-indigo-400/70 bg-gradient-to-b from-indigo-950/80 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl space-y-5">
+      <div class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">
+        🎲 Papéis Escolhidos Aleatoriamente
+      </div>
+
+      <div id="role-reveal-emoji" class="text-6xl mx-auto">
+        🕵️‍♂️
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="text-xs uppercase tracking-wider text-zinc-400 font-semibold block">Seu Papel na Partida</span>
+        <h2 id="role-reveal-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          Cidadão Comum
+        </h2>
+        <p id="role-reveal-desc" class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+          Os papéis foram distribuídos aleatoriamente entre os jogadores.
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-zinc-950/90 border border-zinc-800 p-4 space-y-1">
+        <span class="text-[11px] uppercase tracking-wider text-zinc-400 font-bold block">Sua Palavra Secreta</span>
+        <div id="role-reveal-word" class="text-2xl font-black tracking-wide text-emerald-400">
+          ---
+        </div>
+      </div>
+
+      <button onclick="closeRoleRevealAndStartRound1()"
+        class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold py-3.5 px-5 rounded-xl shadow-lg shadow-indigo-600/30 transition active:scale-[0.98]">
+        Fechar e Iniciar Rodada 1 →
+      </button>
+    </div>
+  </div>
+
   <!-- NOTIFICAÇÃO EM TELA CHEIA DE 3 SEGUNDOS (TROCA DE ETAPAS E ELIMINAÇÃO) -->
   <div id="fullscreen-stage-overlay"
     onclick="hideFullscreenOverlay()"
-    class="fixed inset-0 z-50 hidden flex items-center justify-center p-6 backdrop-blur-xl bg-zinc-950/90 cursor-pointer select-none">
+    class="fixed inset-0 z-40 hidden flex items-center justify-center p-6 backdrop-blur-xl bg-zinc-950/90 cursor-pointer select-none">
     <div id="fullscreen-stage-card"
       class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 p-8 text-center shadow-2xl space-y-5 relative overflow-hidden">
       <div id="fullscreen-stage-badge"
@@ -93,7 +130,6 @@
 
       <div id="fullscreen-stage-extra" class="hidden pt-1"></div>
 
-      <!-- Barra de contagem de 3 segundos -->
       <div class="w-full h-1.5 bg-black/40 rounded-full overflow-hidden mt-4">
         <div id="fullscreen-stage-progress" class="h-full bg-white/80 rounded-full"></div>
       </div>
@@ -119,7 +155,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- Botão de Controle de Áudio -->
         <button id="btn-toggle-audio" onclick="toggleAudioMute()" title="Ativar/Desativar Sons e Música"
           class="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-full px-2.5 py-1.5 text-xs font-semibold text-zinc-200 transition">
           <span id="audio-icon">🔊</span>
@@ -291,7 +326,7 @@
     <section id="screen-game" class="space-y-3.5 hidden">
 
       <!-- BARRA FLUTUANTE SUPERIOR DIREITA + MENU SUSPENSO LATERAL -->
-      <div id="right-floating-hud" class="fixed top-3 right-3 z-40 flex flex-col items-end gap-2">
+      <div id="right-floating-hud" class="fixed top-3 right-3 z-30 flex flex-col items-end gap-2">
         <button id="btn-toggle-right-drawer" onclick="toggleRightDrawer()"
           class="flex items-center gap-2 bg-zinc-900/95 hover:bg-zinc-800 text-white border border-indigo-500/45 rounded-xl px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md transition active:scale-[0.98]">
           <span class="text-sm">📋</span>
@@ -300,7 +335,6 @@
           <span id="drawer-chevron" class="text-[10px] text-zinc-400 transition-transform">▾</span>
         </button>
 
-        <!-- Painel Flutuante Lateral Direito -->
         <aside id="right-floating-drawer"
           class="floating-drawer hidden w-[min(92vw,345px)] max-h-[80vh] overflow-y-auto rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between border-b border-zinc-800/90 pb-2">
@@ -314,7 +348,6 @@
             </button>
           </div>
 
-          <!-- ABAS INTERNAS DO PAINEL LATERAL -->
           <div class="grid grid-cols-2 gap-1.5 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
             <button id="tab-btn-registros" onclick="setDrawerTab('registros')"
               class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition">
@@ -326,9 +359,7 @@
             </button>
           </div>
 
-          <!-- ABA 1: DICAS, VOTOS E HISTÓRICO -->
           <div id="drawer-tab-registros" class="space-y-3">
-            <!-- 1. REGISTRO DE DICAS -->
             <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
@@ -342,7 +373,6 @@
               </div>
             </div>
 
-            <!-- 2. REGISTRO DE VOTOS -->
             <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
@@ -356,7 +386,6 @@
               </div>
             </div>
 
-            <!-- 3. HISTÓRICO DE RODADAS -->
             <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
@@ -371,7 +400,6 @@
             </div>
           </div>
 
-          <!-- ABA 2: PLACAR GERAL & OPÇÃO DE VER PÓDIO -->
           <div id="drawer-tab-podium" class="space-y-2.5 hidden">
             <div class="flex items-center justify-between gap-2 rounded-xl bg-zinc-900/90 border border-zinc-800 p-2.5">
               <div>
@@ -400,18 +428,19 @@
         <button onclick="leaveRoom()" class="text-xs text-zinc-500 hover:text-rose-400 font-medium">Sair</button>
       </div>
 
-      <!-- Cartão da Palavra Secreta -->
-      <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <div>
-            <span class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold block">Sua Identidade / Palavra</span>
-            <div id="secret-word-box" class="mt-1 flex items-center gap-2">
-              <span id="secret-word-text" class="text-xl font-extrabold tracking-tight text-white">••••••••</span>
-              <span id="secret-role-badge" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
+      <!-- CARTÃO EM DESTAQUE NO TOPO: PALAVRA / PAPEL DO JOGADOR + BOTÃO PARA ESCONDER -->
+      <div id="secret-word-card" class="rounded-2xl p-4 bg-gradient-to-r from-indigo-950/75 via-zinc-900/95 to-violet-950/75 border-2 border-indigo-400/50 shadow-lg shadow-indigo-950/40 relative overflow-hidden">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="text-[10px] uppercase tracking-widest text-indigo-300 font-extrabold block">Sua Palavra / Papel em Destaque</span>
+            <div id="secret-word-box" class="mt-1 flex items-center gap-2 flex-wrap">
+              <span id="secret-word-text" class="text-xl sm:text-2xl font-black tracking-tight text-white">---</span>
+              <span id="secret-role-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
             </div>
           </div>
-          <button onclick="toggleSecretVisibility()" id="btn-toggle-secret" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold px-3 py-2 rounded-xl border border-zinc-700 transition">
-            👁️ Mostrar
+          <button onclick="toggleSecretVisibility()" id="btn-toggle-secret"
+            class="bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-indigo-400/40 transition flex-shrink-0 active:scale-[0.98]">
+            🙈 Esconder
           </button>
         </div>
       </div>
@@ -430,7 +459,7 @@
         </div>
       </div>
 
-      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: RESULTADO DA VOTAÇÃO (PERMANECE NO TOPO) -->
+      <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: RESULTADO DA VOTAÇÃO -->
       <div id="voting-result-exclamation-banner"
         class="alert-pop hidden rounded-2xl border-2 px-4 py-3 flex items-start gap-3">
         <div id="voting-result-exclaim-icon"
@@ -582,7 +611,6 @@
         <p id="gameover-subtitle" class="text-sm text-zinc-300"></p>
       </div>
 
-      <!-- PÓDIO EM DESTAQUE ANTES DE COMEÇAR NOVA PARTIDA -->
       <div class="rounded-2xl bg-zinc-950/90 border border-amber-400/35 p-4 space-y-3 text-left shadow-xl">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
           <div>
@@ -694,7 +722,7 @@
     const SoundManager = {
       ctx: null,
       muted: false,
-      currentBgmMode: null, // 'lobby' | 'clues' | 'voting' | null
+      currentBgmMode: null,
       bgmInterval: null,
       stepIndex: 0,
 
@@ -772,7 +800,6 @@
         this.init();
 
         if (mode === "lobby") {
-          // Toque tranquilo e acolhedor para o Lobby (arpejo lento em Dó Maior 9)
           const lobbyNotes = [261.63, 329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 329.63];
           const playLobbyStep = () => {
             if (this.muted || this.currentBgmMode !== "lobby") return;
@@ -786,7 +813,6 @@
           playLobbyStep();
           this.bgmInterval = setInterval(playLobbyStep, 950);
         } else if (mode === "clues") {
-          // Toque tranquilo e investigativo para os palpites (Lá menor suave)
           const cluesNotes = [220.00, 261.63, 329.63, 392.00, 329.63, 261.63, 246.94, 329.63];
           const playCluesStep = () => {
             if (this.muted || this.currentBgmMode !== "clues") return;
@@ -800,11 +826,9 @@
           playCluesStep();
           this.bgmInterval = setInterval(playCluesStep, 780);
         } else if (mode === "voting") {
-          // Toque mais tenso para a hora da votação (pulso grave + tensão cromática)
           const tensionTop = [220.00, 233.08, 220.00, 207.65];
           const playVotingStep = () => {
             if (this.muted || this.currentBgmMode !== "voting") return;
-            // Batida grave estilo batimento cardíaco
             this.playTone({ freq: 73.42, type: "sawtooth", duration: 0.28, gain: 0.022, slideTo: 55.0 });
             if (this.stepIndex % 2 === 1) {
               const highNote = tensionTop[Math.floor(this.stepIndex / 2) % tensionTop.length];
@@ -817,7 +841,6 @@
         }
       },
 
-      // Sons discretos de notificação
       playNotifyCluesStart() {
         this.playTone({ freq: 523.25, type: "sine", duration: 0.24, gain: 0.045, delay: 0 });
         this.playTone({ freq: 659.25, type: "sine", duration: 0.35, gain: 0.045, delay: 0.12 });
@@ -844,7 +867,6 @@
       }
     };
 
-    // Desbloqueia áudio na primeira interação do usuário com a página
     document.addEventListener("pointerdown", () => SoundManager.init(), { once: true });
     document.addEventListener("keydown", () => SoundManager.init(), { once: true });
 
@@ -853,7 +875,87 @@
     }
 
     // =========================================================
-    // NOTIFICAÇÃO DE 3 SEGUNDOS EM TELA CHEIA
+    // NOTIFICAÇÃO DE PAPEL SORTEADO (PERSISTENTE ATÉ O JOGADOR FECHAR)
+    // =========================================================
+    let acknowledgedMatchRoleKey = null;
+    let roleRevealCurrentlyOpen = false;
+
+    function syncRoleRevealFullscreen(room) {
+      const overlay = document.getElementById("role-reveal-fullscreen");
+      if (!overlay || !room || room.status !== "clues" || room.round !== 1) {
+        roleRevealCurrentlyOpen = false;
+        if (overlay) overlay.classList.add("hidden");
+        return false;
+      }
+
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      if (!me) {
+        roleRevealCurrentlyOpen = false;
+        overlay.classList.add("hidden");
+        return false;
+      }
+
+      const matchKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}`;
+      if (acknowledgedMatchRoleKey === matchKey) {
+        roleRevealCurrentlyOpen = false;
+        overlay.classList.add("hidden");
+        return false;
+      }
+
+      const emojiEl = document.getElementById("role-reveal-emoji");
+      const titleEl = document.getElementById("role-reveal-title");
+      const descEl = document.getElementById("role-reveal-desc");
+      const wordEl = document.getElementById("role-reveal-word");
+
+      if (me.role === "mr_white") {
+        emojiEl.textContent = "🕵️‍♂️";
+        titleEl.textContent = "MR. WHITE";
+        titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-indigo-300";
+        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Você NÃO recebeu palavra secreta — improvise sem levantar suspeitas!";
+        wordEl.textContent = "SEM PALAVRA";
+        wordEl.className = "text-xl font-black tracking-wide text-indigo-400";
+      } else if (me.role === "undercover") {
+        emojiEl.textContent = "🎭";
+        titleEl.textContent = "UNDERCOVER";
+        titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-amber-300";
+        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Sua palavra é parecida com a dos Cidadãos Comuns, mas diferente!";
+        wordEl.textContent = me.word || "---";
+        wordEl.className = "text-2xl font-black tracking-wide text-amber-400";
+      } else {
+        emojiEl.textContent = "🛡️";
+        titleEl.textContent = "CIDADÃO COMUM";
+        titleEl.className = "text-2xl sm:text-3xl font-black tracking-tight text-emerald-300";
+        descEl.textContent = "Seu papel foi sorteado aleatoriamente. Dê dicas da sua palavra e descubra quem está infiltrado!";
+        wordEl.textContent = me.word || "---";
+        wordEl.className = "text-2xl font-black tracking-wide text-emerald-400";
+      }
+
+      roleRevealCurrentlyOpen = true;
+      overlay.classList.remove("hidden");
+      return true;
+    }
+
+    function closeRoleRevealAndStartRound1() {
+      const room = currentRoomData;
+      if (room) {
+        const me = room.players.find(p => p.uid === currentUser.uid);
+        if (me) {
+          acknowledgedMatchRoleKey = `${room.code}_${room.civilWord}_${room.undercoverWord}_${me.role}`;
+        }
+        lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
+      }
+      roleRevealCurrentlyOpen = false;
+      secretRevealed = true;
+      const overlay = document.getElementById("role-reveal-fullscreen");
+      if (overlay) overlay.classList.add("hidden");
+      SoundManager.playNotifyCluesStart();
+      if (currentRoomData) {
+        renderRoomState(currentRoomData);
+      }
+    }
+
+    // =========================================================
+    // NOTIFICAÇÃO DE 3 SEGUNDOS EM TELA CHEIA (DEMAIS ETAPAS/ELIMINAÇÃO)
     // =========================================================
     let fullscreenOverlayTimer = null;
     let lastStageOverlayKey = null;
@@ -866,8 +968,10 @@
       title = "",
       subtitle = "",
       extraHtml = "",
-      theme = "indigo" // 'indigo' | 'rose' | 'amber' | 'emerald'
+      theme = "indigo"
     }) {
+      if (roleRevealCurrentlyOpen) return;
+
       const overlay = document.getElementById("fullscreen-stage-overlay");
       const card = document.getElementById("fullscreen-stage-card");
       const badge = document.getElementById("fullscreen-stage-badge");
@@ -917,7 +1021,6 @@
         extraEl.classList.add("hidden");
       }
 
-      // Reinicia animação da barra de 3 segundos
       progressEl.className = `h-full rounded-full ${selectedTheme.progress}`;
       void progressEl.offsetWidth;
       progressEl.classList.add("progress-bar-3s");
@@ -937,7 +1040,8 @@
     }
 
     function checkAndTriggerStageOverlays(room) {
-      // 1. Verifica se houve nova eliminação ou empate na votação
+      if (roleRevealCurrentlyOpen) return;
+
       const alertData = room.latestVoteAlert;
       if (alertData) {
         const elimKey = `${room.code}_${alertData.round}_${alertData.tie ? "tie" : alertData.eliminatedName}_${alertData.votesCount}`;
@@ -953,7 +1057,6 @@
               subtitle: "Ninguém foi eliminado nesta rodada. Preparando próxima rodada de dicas...",
               theme: "amber"
             });
-            // Atualiza a chave da etapa atual para evitar sobreposição imediata
             lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
             return;
           } else {
@@ -978,12 +1081,11 @@
         }
       }
 
-      // 2. Verifica troca de etapa: início da fase de palpites ou início da fase de votação
       const stageKey = `${room.code}_${room.status}_${room.round}`;
       if (lastStageOverlayKey === stageKey) return;
       lastStageOverlayKey = stageKey;
 
-      if (room.status === "clues") {
+      if (room.status === "clues" && room.round > 1) {
         const firstUid = room.turnOrder && room.turnOrder[room.currentTurnIndex];
         const firstPlayer = room.players.find(p => p.uid === firstUid);
         SoundManager.playNotifyCluesStart();
@@ -992,7 +1094,7 @@
           emoji: "💬",
           title: "Hora das Dicas!",
           subtitle: firstPlayer
-            ? `A rodada começou! ${firstPlayer.name} dá o primeiro palpite.`
+            ? `A rodada ${room.round} começou! ${firstPlayer.name} dá o primeiro palpite.`
             : "Cada jogador deve dar uma dica sobre sua palavra secreta.",
           theme: "indigo"
         });
@@ -1015,7 +1117,7 @@
     let currentRoomCode = null;
     let currentRoomData = null;
     let unsubscribeRoom = null;
-    let secretRevealed = false;
+    let secretRevealed = true;
     let rightDrawerOpen = false;
     let activeDrawerTab = "registros";
     let drawerPodiumOnlyTop3 = false;
@@ -1364,6 +1466,9 @@
     async function logout() {
       closeRightDrawer();
       hideFullscreenOverlay();
+      roleRevealCurrentlyOpen = false;
+      acknowledgedMatchRoleKey = null;
+      document.getElementById("role-reveal-fullscreen").classList.add("hidden");
       SoundManager.setBgmMode(null);
       if (unsubscribeRoom) unsubscribeRoom();
       currentRoomCode = null;
@@ -1524,6 +1629,9 @@
       clearTimeout(botTimer);
       closeRightDrawer();
       hideFullscreenOverlay();
+      roleRevealCurrentlyOpen = false;
+      acknowledgedMatchRoleKey = null;
+      document.getElementById("role-reveal-fullscreen").classList.add("hidden");
       SoundManager.setBgmMode(null);
       if (unsubscribeRoom) unsubscribeRoom();
       if (currentRoomCode && currentRoomData && currentUser) {
@@ -1535,7 +1643,7 @@
       }
       currentRoomCode = null;
       currentRoomData = null;
-      secretRevealed = false;
+      secretRevealed = true;
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
@@ -1644,7 +1752,8 @@
         turnOrder.push(turnOrder.shift());
       }
 
-      secretRevealed = false;
+      secretRevealed = true;
+      acknowledgedMatchRoleKey = null;
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
@@ -1669,6 +1778,7 @@
     }
 
     async function submitClue() {
+      if (roleRevealCurrentlyOpen) return;
       const room = currentRoomData;
       if (!room || room.status !== "clues") return;
       const me = room.players.find(p => p.uid === currentUser.uid);
@@ -1978,6 +2088,9 @@
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
       closeRightDrawer();
       hideFullscreenOverlay();
+      roleRevealCurrentlyOpen = false;
+      acknowledgedMatchRoleKey = null;
+      document.getElementById("role-reveal-fullscreen").classList.add("hidden");
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
@@ -2009,6 +2122,7 @@
     function scheduleBotAutomation(room) {
       clearTimeout(botTimer);
       if (room.hostId !== currentUser.uid) return;
+      if (roleRevealCurrentlyOpen && room.round === 1) return;
 
       if (room.status === "clues") {
         const activeUid = room.turnOrder[room.currentTurnIndex];
@@ -2068,30 +2182,30 @@
         roleBadge.classList.add("hidden");
         btn.textContent = "👁️ Mostrar";
       } else {
-        btn.textContent = "🙈 Ocultar";
+        btn.textContent = "🙈 Esconder";
         roleBadge.classList.remove("hidden");
         if (me.role === "mr_white") {
-          textEl.textContent = "Você é o MR. WHITE!";
-          textEl.className = "text-lg font-extrabold text-indigo-400";
-          roleBadge.textContent = "Sem Palavra";
-          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300";
+          textEl.textContent = "MR. WHITE (Sem Palavra)";
+          textEl.className = "text-lg sm:text-xl font-black text-indigo-300";
+          roleBadge.textContent = "Mr. White";
+          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
         } else if (me.role === "undercover") {
           textEl.textContent = me.word;
-          textEl.className = "text-xl font-extrabold text-amber-400";
+          textEl.className = "text-xl sm:text-2xl font-black text-amber-300";
           roleBadge.textContent = "Undercover";
-          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300";
+          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40";
         } else {
           textEl.textContent = me.word;
-          textEl.className = "text-xl font-extrabold text-emerald-400";
+          textEl.className = "text-xl sm:text-2xl font-black text-emerald-300";
           roleBadge.textContent = "Cidadão Comum";
-          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300";
+          roleBadge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
         }
       }
     }
 
     function renderExclamationNotifications(room, amIAlive, isMyTurn) {
       const turnBanner = document.getElementById("my-turn-exclamation-banner");
-      const showMyTurnAlert = room.status === "clues" && amIAlive && isMyTurn;
+      const showMyTurnAlert = !roleRevealCurrentlyOpen && room.status === "clues" && amIAlive && isMyTurn;
       turnBanner.classList.toggle("hidden", !showMyTurnAlert);
 
       if (showMyTurnAlert) {
@@ -2105,7 +2219,7 @@
       const voteBanner = document.getElementById("voting-result-exclamation-banner");
       const alertData = room.latestVoteAlert;
 
-      if (!alertData) {
+      if (!alertData || roleRevealCurrentlyOpen) {
         voteBanner.classList.add("hidden");
         return;
       }
@@ -2259,6 +2373,8 @@
       const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0 };
 
       if (room.status === "lobby") {
+        roleRevealCurrentlyOpen = false;
+        document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
         showScreen("screen-lobby");
         document.getElementById("lobby-room-code").textContent = room.code;
@@ -2316,6 +2432,8 @@
       }
 
       if (room.status === "gameover") {
+        roleRevealCurrentlyOpen = false;
+        document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
         showScreen("screen-gameover");
         const isMrWhiteWin = room.winnerTeam === "mr_white";
@@ -2360,7 +2478,6 @@
         return;
       }
 
-      // Música dinâmica de acordo com a etapa da partida
       if (room.status === "clues") {
         SoundManager.setBgmMode("clues");
       } else if (room.status === "voting" || room.status === "mrwhite_guess") {
@@ -2368,6 +2485,7 @@
       }
 
       showScreen("screen-game");
+      syncRoleRevealFullscreen(room);
       checkAndTriggerStageOverlays(room);
       renderSecretCard(room);
 
@@ -2405,7 +2523,7 @@
           ? "text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50"
           : "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400";
 
-        document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn);
+        document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn || roleRevealCurrentlyOpen);
       }
 
       renderCurrentRoundSpotlight(room);
