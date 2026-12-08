@@ -187,7 +187,7 @@
             <input id="setting-mrwhite-count" type="number" min="1" max="5" value="1"
               onchange="updateRoomSettings()"
               class="w-full bg-zinc-950 border border-zinc-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none">
-            <span class="text-[10px] text-zinc-500 block">Sem palavra</span>
+            <span class="text-[10px] text-zinc-500 block">Sem palavra • +6 pts</span>
           </div>
 
           <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 space-y-1">
@@ -197,12 +197,12 @@
             <input id="setting-undercover-count" type="number" min="0" max="5" value="0"
               onchange="updateRoomSettings()"
               class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none">
-            <span class="text-[10px] text-zinc-500 block">Undercover</span>
+            <span class="text-[10px] text-zinc-500 block">Undercover • +10 pts</span>
           </div>
         </div>
 
         <p id="role-distribution-summary" class="text-[11px] text-zinc-400 bg-zinc-950/60 border border-zinc-800/70 rounded-lg px-2.5 py-1.5">
-          Distribuição: 1 Mr. White · 0 Undercover · Restante Cidadão Comum
+          Distribuição: 1 Mr. White · 0 Undercover · Restante Cidadão Comum (+2 pts)
         </p>
       </div>
 
@@ -245,11 +245,11 @@
 
         <!-- Painel Flutuante Lateral Direito -->
         <aside id="right-floating-drawer"
-          class="floating-drawer hidden w-[min(92vw,340px)] max-h-[78vh] overflow-y-auto rounded-2xl p-3.5 space-y-3">
+          class="floating-drawer hidden w-[min(92vw,345px)] max-h-[80vh] overflow-y-auto rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between border-b border-zinc-800/90 pb-2">
             <div>
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 block">Painel Lateral</span>
-              <h3 class="text-xs font-bold text-white">Dicas, Votos e Histórico</h3>
+              <h3 class="text-xs font-bold text-white">Dicas, Votos, Histórico e Pódio</h3>
             </div>
             <button onclick="closeRightDrawer()" title="Fechar painel"
               class="w-7 h-7 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-bold flex items-center justify-center transition">
@@ -257,46 +257,77 @@
             </button>
           </div>
 
-          <!-- 1. REGISTRO DE DICAS -->
-          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm">📝</span>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Dicas</span>
+          <!-- ABAS INTERNAS DO PAINEL LATERAL -->
+          <div class="grid grid-cols-2 gap-1.5 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+            <button id="tab-btn-registros" onclick="setDrawerTab('registros')"
+              class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition">
+              📝 Registros
+            </button>
+            <button id="tab-btn-podium" onclick="setDrawerTab('podium')"
+              class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white transition">
+              🏆 Placar & Pódio
+            </button>
+          </div>
+
+          <!-- ABA 1: DICAS, VOTOS E HISTÓRICO -->
+          <div id="drawer-tab-registros" class="space-y-3">
+            <!-- 1. REGISTRO DE DICAS -->
+            <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">📝</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Dicas</span>
+                </div>
+                <span id="clues-count-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
               </div>
-              <span id="clues-count-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+              <div id="clues-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
+                <p class="text-xs text-zinc-500 italic py-1">Nenhuma dica registrada ainda.</p>
+              </div>
             </div>
-            <div id="clues-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
-              <p class="text-xs text-zinc-500 italic py-1">Nenhuma dica registrada ainda.</p>
+
+            <!-- 2. REGISTRO DE VOTOS -->
+            <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">📊</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Votos</span>
+                </div>
+                <span id="votes-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+              </div>
+              <div id="votes-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
+                <p class="text-xs text-zinc-500 italic py-1">Nenhum voto registrado ainda.</p>
+              </div>
+            </div>
+
+            <!-- 3. HISTÓRICO DE RODADAS -->
+            <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">🗂️</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Histórico de Rodadas</span>
+                </div>
+                <span id="rounds-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+              </div>
+              <div id="rounds-history-container" class="space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                <p class="text-xs text-zinc-500 italic py-1">Nenhuma rodada encerrada ainda.</p>
+              </div>
             </div>
           </div>
 
-          <!-- 2. REGISTRO DE VOTOS -->
-          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm">📊</span>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Registro de Votos</span>
+          <!-- ABA 2: PLACAR GERAL & OPÇÃO DE VER PÓDIO -->
+          <div id="drawer-tab-podium" class="space-y-2.5 hidden">
+            <div class="flex items-center justify-between gap-2 rounded-xl bg-zinc-900/90 border border-zinc-800 p-2.5">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">Pontuação Acumulada</span>
+                <p class="text-[11px] text-zinc-400">Civil +2 · Mr. White +6 · Undercover +10</p>
               </div>
-              <span id="votes-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
+              <button id="btn-drawer-podium-toggle" onclick="toggleDrawerPodiumView()"
+                class="bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg transition flex-shrink-0">
+                🏅 Ver Pódio
+              </button>
             </div>
-            <div id="votes-history-container" class="space-y-2 max-h-44 overflow-y-auto pr-0.5">
-              <p class="text-xs text-zinc-500 italic py-1">Nenhum voto registrado ainda.</p>
-            </div>
-          </div>
 
-          <!-- 3. HISTÓRICO DE RODADAS -->
-          <div class="rounded-xl bg-zinc-900/85 border border-zinc-800 p-2.5 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm">🗂️</span>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-zinc-200">Histórico de Rodadas</span>
-              </div>
-              <span id="rounds-history-badge" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full font-bold">0</span>
-            </div>
-            <div id="rounds-history-container" class="space-y-2 max-h-52 overflow-y-auto pr-0.5">
-              <p class="text-xs text-zinc-500 italic py-1">Nenhuma rodada encerrada ainda.</p>
-            </div>
+            <div id="drawer-scoreboard-container" class="space-y-2"></div>
           </div>
         </aside>
       </div>
@@ -486,12 +517,27 @@
 
     </section>
 
-    <!-- TELA 5: RESULTADO FINAL -->
+    <!-- TELA 5: RESULTADO FINAL + PÓDIO EM DESTAQUE -->
     <section id="screen-gameover" class="glass-card rounded-2xl p-6 shadow-2xl space-y-5 text-center hidden">
       <div class="space-y-2">
         <div id="gameover-emoji" class="text-5xl">🏆</div>
         <h2 id="gameover-title" class="text-2xl font-extrabold text-white">Fim de Jogo!</h2>
         <p id="gameover-subtitle" class="text-sm text-zinc-300"></p>
+      </div>
+
+      <!-- PÓDIO EM DESTAQUE ANTES DE COMEÇAR NOVA PARTIDA -->
+      <div class="rounded-2xl bg-zinc-950/90 border border-amber-400/35 p-4 space-y-3 text-left shadow-xl">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block">Classificação & Pódio</span>
+            <h3 class="text-sm font-extrabold text-white">Top 3 Ouro, Prata e Bronze</h3>
+          </div>
+          <span class="text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">
+            Acumulado
+          </span>
+        </div>
+
+        <div id="gameover-podium-showcase" class="space-y-2"></div>
       </div>
 
       <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 space-y-2 text-left">
@@ -506,13 +552,13 @@
       </div>
 
       <div class="space-y-2 text-left">
-        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Papéis dos Jogadores</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Papéis & Pontos da Partida</span>
         <div id="gameover-roles-list" class="space-y-1.5"></div>
       </div>
 
       <div id="gameover-host-actions" class="hidden pt-2">
         <button onclick="resetToLobby()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
-          Jogar Novamente (Voltar ao Lobby)
+          Jogar Novamente (Somar Pontos & Voltar ao Lobby)
         </button>
       </div>
       <p id="gameover-waiting-msg" class="text-xs text-zinc-400 hidden">
@@ -591,8 +637,42 @@
     let unsubscribeRoom = null;
     let secretRevealed = false;
     let rightDrawerOpen = false;
+    let activeDrawerTab = "registros";
+    let drawerPodiumOnlyTop3 = false;
     let lastDismissedVotingKey = null;
     let botTimer = null;
+
+    function setDrawerTab(tabName) {
+      activeDrawerTab = tabName === "podium" ? "podium" : "registros";
+      const regPanel = document.getElementById("drawer-tab-registros");
+      const podPanel = document.getElementById("drawer-tab-podium");
+      const regBtn = document.getElementById("tab-btn-registros");
+      const podBtn = document.getElementById("tab-btn-podium");
+
+      if (regPanel) regPanel.classList.toggle("hidden", activeDrawerTab !== "registros");
+      if (podPanel) podPanel.classList.toggle("hidden", activeDrawerTab !== "podium");
+
+      if (regBtn) {
+        regBtn.className = activeDrawerTab === "registros"
+          ? "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition"
+          : "py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white transition";
+      }
+      if (podBtn) {
+        podBtn.className = activeDrawerTab === "podium"
+          ? "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-amber-400 text-zinc-950 transition"
+          : "py-1.5 px-2 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white transition";
+      }
+      if (currentRoomData) {
+        renderDrawerScoreboard(currentRoomData);
+      }
+    }
+
+    function toggleDrawerPodiumView() {
+      drawerPodiumOnlyTop3 = !drawerPodiumOnlyTop3;
+      if (currentRoomData) {
+        renderDrawerScoreboard(currentRoomData);
+      }
+    }
 
     function setRightDrawerState(open) {
       rightDrawerOpen = Boolean(open);
@@ -735,6 +815,91 @@
       if (role === "mr_white") return "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
       if (role === "undercover") return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
       return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    }
+
+    /**
+     * Pontuação oficial por papel:
+     * - Civis: +2 pontos para cada civil quando o grupo dos Civis vence.
+     * - Mr. White: +6 pontos quando vence (acertando palavra ao ser eliminado ou sobrevivendo até o final dos infiltrados).
+     * - Undercover: +10 pontos para cada Undercover quando os infiltrados vencem.
+     */
+    function calculateMatchPoints(players, winnerTeam, mrWhiteGuessedCorrectly = false) {
+      const pointsMap = {};
+      players.forEach(p => {
+        let pts = 0;
+        if (winnerTeam === "civils") {
+          if (p.role === "civil") pts = 2;
+        } else if (winnerTeam === "mr_white") {
+          if (p.role === "mr_white") pts = 6;
+          if (p.role === "undercover" && !mrWhiteGuessedCorrectly) pts = 10;
+        } else if (winnerTeam === "undercover") {
+          if (p.role === "undercover") pts = 10;
+          if (p.role === "mr_white") pts = 6;
+        }
+        pointsMap[p.uid] = pts;
+      });
+      return pointsMap;
+    }
+
+    function applyMatchPointsToPlayers(players, winnerTeam, mrWhiteGuessedCorrectly = false) {
+      const deltaMap = calculateMatchPoints(players, winnerTeam, mrWhiteGuessedCorrectly);
+      return players.map(p => {
+        const currentScore = Number(p.score) || 0;
+        const earned = Number(deltaMap[p.uid]) || 0;
+        return {
+          ...p,
+          score: currentScore + earned,
+          lastMatchPoints: earned
+        };
+      });
+    }
+
+    function getRankedPlayers(players) {
+      return [...(players || [])].sort((a, b) => {
+        const diff = (Number(b.score) || 0) - (Number(a.score) || 0);
+        if (diff !== 0) return diff;
+        return String(a.name || "").localeCompare(String(b.name || ""), "pt-BR");
+      });
+    }
+
+    function renderStandingRowHtml(player, positionIndex, compact = false) {
+      const pos = positionIndex + 1;
+      const score = Number(player.score) || 0;
+      const lastPts = Number(player.lastMatchPoints) || 0;
+
+      let medalBadge = "";
+      let rowStyle = "bg-zinc-900/90 border-zinc-800";
+
+      if (pos === 1) {
+        medalBadge = `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50 flex-shrink-0">🥇 1º Ouro</span>`;
+        rowStyle = "bg-gradient-to-r from-amber-500/20 via-zinc-900/95 to-zinc-900/95 border-amber-400/55";
+      } else if (pos === 2) {
+        medalBadge = `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-zinc-300/20 text-zinc-200 border border-zinc-300/45 flex-shrink-0">🥈 2º Prata</span>`;
+        rowStyle = "bg-gradient-to-r from-zinc-400/15 via-zinc-900/95 to-zinc-900/95 border-zinc-300/45";
+      } else if (pos === 3) {
+        medalBadge = `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-orange-600/20 text-orange-300 border border-orange-500/45 flex-shrink-0">🥉 3º Bronze</span>`;
+        rowStyle = "bg-gradient-to-r from-orange-600/15 via-zinc-900/95 to-zinc-900/95 border-orange-500/45";
+      } else {
+        medalBadge = `<span class="text-xs font-extrabold text-zinc-400 w-7 text-center flex-shrink-0">${pos}º</span>`;
+      }
+
+      const deltaTag = lastPts > 0 && !compact
+        ? `<span class="text-[10px] font-extrabold text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded ml-1">+${lastPts}</span>`
+        : "";
+
+      return `
+        <div class="flex items-center justify-between gap-2 rounded-xl border ${rowStyle} ${compact ? "px-2.5 py-2" : "px-3 py-2.5"}">
+          <div class="flex items-center gap-2 min-w-0">
+            ${medalBadge}
+            <img src="${player.photo}" class="${compact ? "w-6 h-6" : "w-7 h-7"} rounded-full bg-zinc-800 object-cover flex-shrink-0">
+            <span class="${compact ? "text-xs" : "text-sm"} font-bold text-white truncate">${escapeHtml(player.name)}</span>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            ${deltaTag}
+            <span class="${compact ? "text-xs" : "text-sm"} font-extrabold text-amber-300">${score} pts</span>
+          </div>
+        </div>
+      `;
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -882,7 +1047,9 @@
             role: null,
             word: null,
             alive: true,
-            isBot: false
+            isBot: false,
+            score: 0,
+            lastMatchPoints: 0
           }
         ],
         round: 1,
@@ -893,6 +1060,7 @@
         voteHistory: [],
         roundHistory: [],
         latestVoteAlert: null,
+        scoreAwardedForGame: false,
         winnerTeam: null,
         winReason: "",
         civilWord: "",
@@ -942,7 +1110,9 @@
           role: null,
           word: null,
           alive: true,
-          isBot: false
+          isBot: false,
+          score: 0,
+          lastMatchPoints: 0
         });
         await Store.updateRoom(code, { players: room.players });
       }
@@ -1031,7 +1201,9 @@
         role: null,
         word: null,
         alive: true,
-        isBot: true
+        isBot: true,
+        score: 0,
+        lastMatchPoints: 0
       }];
       await Store.updateRoom(currentRoomCode, { players });
     }
@@ -1062,12 +1234,18 @@
       const undercoverSet = new Set(shuffledIndices.slice(counts.mrWhiteCount, counts.mrWhiteCount + counts.undercoverCount));
 
       const updatedPlayers = room.players.map((p, idx) => {
+        const base = {
+          ...p,
+          score: Number(p.score) || 0,
+          lastMatchPoints: 0,
+          alive: true
+        };
         if (mrWhiteSet.has(idx)) {
-          return { ...p, role: "mr_white", word: "", alive: true };
+          return { ...base, role: "mr_white", word: "" };
         } else if (undercoverSet.has(idx)) {
-          return { ...p, role: "undercover", word: undercoverWord, alive: true };
+          return { ...base, role: "undercover", word: undercoverWord };
         } else {
-          return { ...p, role: "civil", word: civilWord, alive: true };
+          return { ...base, role: "civil", word: civilWord };
         }
       });
 
@@ -1090,6 +1268,7 @@
         voteHistory: [],
         roundHistory: [],
         latestVoteAlert: null,
+        scoreAwardedForGame: false,
         winnerTeam: null,
         winReason: "",
         civilWord,
@@ -1315,7 +1494,7 @@
         return;
       }
 
-      await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory, updatedRoundHistory, voteAlert);
+      await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory, updatedRoundHistory, voteAlert, false);
     }
 
     async function submitMrWhiteGuess() {
@@ -1329,45 +1508,62 @@
       const isCorrect = normalize(guess) === normalize(room.civilWord);
 
       if (isCorrect) {
+        const scoredPlayers = room.scoreAwardedForGame
+          ? room.players
+          : applyMatchPointsToPlayers(room.players, "mr_white", true);
+
         await Store.updateRoom(currentRoomCode, {
+          players: scoredPlayers,
+          scoreAwardedForGame: true,
           status: "gameover",
           winnerTeam: "mr_white",
-          winReason: `O Mr. White foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")!`
+          winReason: `O Mr. White foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")! (+6 pts)`
         });
       } else {
-        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert);
+        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false);
       }
     }
 
-    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory, latestVoteAlert = null) {
+    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory, latestVoteAlert = null, mrWhiteGuessedCorrectly = false) {
       const alive = players.filter(p => p.alive);
       const aliveMrWhite = alive.filter(p => p.role === "mr_white");
       const aliveUndercover = alive.filter(p => p.role === "undercover");
       const aliveCivils = alive.filter(p => p.role === "civil");
 
       if (aliveMrWhite.length === 0 && aliveUndercover.length === 0) {
+        const scoredPlayers = applyMatchPointsToPlayers(players, "civils", false);
         await Store.updateRoom(currentRoomCode, {
-          players,
+          players: scoredPlayers,
           voteHistory,
           roundHistory,
           latestVoteAlert,
+          scoreAwardedForGame: true,
           status: "gameover",
           winnerTeam: "civils",
-          winReason: "Todos os infiltrados foram eliminados pelos Cidadãos Comuns!"
+          winReason: "Todos os infiltrados foram eliminados! Cada Civil ganhou +2 pts."
         });
         return;
       }
 
       if (aliveCivils.length <= 1) {
-        const winner = aliveMrWhite.length > 0 ? "mr_white" : "undercover";
+        const winner = aliveMrWhite.length > 0 && aliveUndercover.length === 0 ? "mr_white" : "undercover";
+        const scoredPlayers = applyMatchPointsToPlayers(players, winner, false);
+        const hasBothInfiltratorsAlive = aliveUndercover.length > 0 && aliveMrWhite.length > 0;
+        const winReasonText = hasBothInfiltratorsAlive
+          ? "Vitória conjunta dos infiltrados! Undercover ganha +10 pts e Mr. White ganha +6 pts."
+          : winner === "mr_white"
+            ? "O Mr. White sobreviveu até o final e ganhou +6 pts!"
+            : "Os infiltrados sobreviveram até restar apenas 1 Civil! Undercover ganha +10 pts.";
+
         await Store.updateRoom(currentRoomCode, {
-          players,
+          players: scoredPlayers,
           voteHistory,
           roundHistory,
           latestVoteAlert,
+          scoreAwardedForGame: true,
           status: "gameover",
           winnerTeam: winner,
-          winReason: "Os infiltrados sobreviveram até restar apenas 1 Cidadão Comum!"
+          winReason: winReasonText
         });
         return;
       }
@@ -1394,7 +1590,9 @@
         ...p,
         role: null,
         word: null,
-        alive: true
+        alive: true,
+        score: Number(p.score) || 0,
+        lastMatchPoints: 0
       }));
       await Store.updateRoom(currentRoomCode, {
         status: "lobby",
@@ -1407,6 +1605,7 @@
         voteHistory: [],
         roundHistory: [],
         latestVoteAlert: null,
+        scoreAwardedForGame: false,
         winnerTeam: null,
         winReason: ""
       });
@@ -1449,7 +1648,7 @@
         const mrWhite = room.players.find(p => p.role === "mr_white");
         if (mrWhite && mrWhite.isBot) {
           botTimer = setTimeout(() => {
-            evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert);
+            evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false);
           }, 2000);
         }
       }
@@ -1623,6 +1822,35 @@
       }).join("");
     }
 
+    function renderDrawerScoreboard(room) {
+      const container = document.getElementById("drawer-scoreboard-container");
+      const toggleBtn = document.getElementById("btn-drawer-podium-toggle");
+      if (!container) return;
+
+      if (toggleBtn) {
+        toggleBtn.textContent = drawerPodiumOnlyTop3 ? "📋 Ver Todos" : "🏅 Ver Pódio";
+      }
+
+      const ranked = getRankedPlayers(room.players);
+      const listToShow = drawerPodiumOnlyTop3 ? ranked.slice(0, 3) : ranked;
+
+      if (listToShow.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic py-1">Sem pontuação registrada.</p>`;
+        return;
+      }
+
+      container.innerHTML = listToShow
+        .map((p, idx) => renderStandingRowHtml(p, idx, true))
+        .join("");
+    }
+
+    function renderGameOverPodium(room) {
+      const showcase = document.getElementById("gameover-podium-showcase");
+      if (!showcase) return;
+      const ranked = getRankedPlayers(room.players);
+      showcase.innerHTML = ranked.map((p, idx) => renderStandingRowHtml(p, idx, false)).join("");
+    }
+
     function renderRoomState(room) {
       const isHost = room.hostId === currentUser.uid;
       const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0 };
@@ -1651,21 +1879,25 @@
         ucInput.disabled = !isHost;
 
         document.getElementById("role-distribution-summary").textContent =
-          `Distribuição para ${room.players.length} jogador(es): ${counts.mrWhiteCount} Mr. White · ${counts.undercoverCount} Undercover · ${counts.civilCount} Cidadão(s) Comum(ns)`;
+          `Distribuição para ${room.players.length} jogador(es): ${counts.mrWhiteCount} Mr. White (+6) · ${counts.undercoverCount} Undercover (+10) · ${counts.civilCount} Civil (+2)`;
 
         const listEl = document.getElementById("lobby-players-list");
-        listEl.innerHTML = room.players.map(p => `
-          <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
-            <div class="flex items-center gap-2.5">
-              <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover">
-              <span class="text-sm font-medium text-zinc-100">${escapeHtml(p.name)}</span>
+        listEl.innerHTML = room.players.map(p => {
+          const pts = Number(p.score) || 0;
+          return `
+            <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover flex-shrink-0">
+                <span class="text-sm font-medium text-zinc-100 truncate">${escapeHtml(p.name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <span class="text-[11px] font-extrabold text-amber-300 bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded">${pts} pts</span>
+                ${p.uid === room.hostId ? `<span class="text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">Anfitrião</span>` : ""}
+                ${p.isBot ? `<span class="text-[10px] font-bold uppercase bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded">Bot</span>` : ""}
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              ${p.uid === room.hostId ? `<span class="text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">Anfitrião</span>` : ""}
-              ${p.isBot ? `<span class="text-[10px] font-bold uppercase bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded">Bot</span>` : ""}
-            </div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
 
         document.getElementById("btn-add-bot").classList.toggle("hidden", !isHost);
         document.getElementById("lobby-host-actions").classList.toggle("hidden", !isHost);
@@ -1685,8 +1917,10 @@
         document.getElementById("gameover-emoji").textContent = isMrWhiteWin ? "🕵️‍♂️" : "🎉";
         document.getElementById("gameover-title").textContent =
           room.winnerTeam === "civils" ? "Vitória dos Cidadãos Comuns!" :
-          room.winnerTeam === "mr_white" ? "Vitória do Mr. White!" : "Vitória do Undercover!";
+          room.winnerTeam === "mr_white" ? "Vitória do Mr. White!" : "Vitória dos Infiltrados!";
         document.getElementById("gameover-subtitle").textContent = room.winReason;
+
+        renderGameOverPodium(room);
 
         document.getElementById("reveal-civil-word").textContent = room.civilWord;
         const ucRow = document.getElementById("reveal-undercover-row");
@@ -1697,16 +1931,24 @@
           ucRow.classList.add("hidden");
         }
 
-        document.getElementById("gameover-roles-list").innerHTML = room.players.map(p => `
-          <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
-            <div class="flex items-center gap-2">
-              <img src="${p.photo}" class="w-6 h-6 rounded-full">
-              <span class="text-xs font-semibold text-zinc-200">${escapeHtml(p.name)}</span>
-              ${!p.alive ? `<span class="text-[10px] text-rose-400">(Eliminado)</span>` : ""}
+        document.getElementById("gameover-roles-list").innerHTML = room.players.map(p => {
+          const earned = Number(p.lastMatchPoints) || 0;
+          const total = Number(p.score) || 0;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${p.photo}" class="w-6 h-6 rounded-full flex-shrink-0">
+                <span class="text-xs font-semibold text-zinc-200 truncate">${escapeHtml(p.name)}</span>
+                ${!p.alive ? `<span class="text-[10px] text-rose-400 flex-shrink-0">(Eliminado)</span>` : ""}
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                ${earned > 0 ? `<span class="text-[10px] font-extrabold text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">+${earned} pts</span>` : `<span class="text-[10px] text-zinc-500">+0 pts</span>`}
+                <span class="text-[10px] font-bold text-amber-300 bg-zinc-800 px-1.5 py-0.5 rounded">${total} total</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${getRoleBadgeClass(p.role)}">${getRoleLabel(p.role)}</span>
+              </div>
             </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${getRoleBadgeClass(p.role)}">${getRoleLabel(p.role)}</span>
-          </div>
-        `).join("");
+          `;
+        }).join("");
 
         document.getElementById("gameover-host-actions").classList.toggle("hidden", !isHost);
         document.getElementById("gameover-waiting-msg").classList.toggle("hidden", isHost);
@@ -1809,7 +2051,7 @@
         const mrWhite = room.players.find(p => p.role === "mr_white" && !p.alive);
         const amIMrWhite = mrWhite && mrWhite.uid === currentUser.uid;
         document.getElementById("mrwhite-guess-desc").textContent = amIMrWhite
-          ? "Você foi eliminado pelos votos! Digite abaixo qual você acha que é a palavra dos Cidadãos Comuns para roubar a vitória:"
+          ? "Você foi eliminado pelos votos! Digite abaixo qual você acha que é a palavra dos Cidadãos Comuns para roubar a vitória (+6 pts):"
           : `Aguardando ${mrWhite ? mrWhite.name : "o Mr. White"} tentar adivinhar a palavra dos Cidadãos Comuns...`;
         document.getElementById("mrwhite-guess-form").classList.toggle("hidden", !amIMrWhite);
       }
@@ -1817,6 +2059,7 @@
       renderCluesDropdown(room);
       renderVotesDropdown(room);
       renderRoundsHistoryDropdown(room);
+      renderDrawerScoreboard(room);
 
       const cluesCount = (room.clues || []).length;
       const currentVotesCount = Object.keys(room.votes || {}).length;
