@@ -24,6 +24,13 @@
       border: 1px solid rgba(99, 102, 241, 0.35);
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
     }
+    .dossier-scroll-panel {
+      max-height: min(72dvh, 440px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
     .alert-pop {
       animation: alertPop 0.35s cubic-bezier(0.22, 1, 0.36, 1), alertGlow 2.2s ease-in-out infinite;
     }
@@ -69,8 +76,8 @@
 
   <!-- PAINEL FLUTUANTE DE HISTÓRICO DO JOGADOR (FASE DE DICAS) -->
   <div id="player-dossier-popover"
-    class="fixed z-40 hidden w-[min(92vw,330px)] max-h-[75vh] overflow-y-auto floating-drawer rounded-2xl p-4 space-y-3 border-indigo-400/50">
-    <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+    class="fixed z-40 hidden w-[min(92vw,330px)] dossier-scroll-panel floating-drawer rounded-2xl p-4 space-y-3 border-indigo-400/50">
+    <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5 sticky top-0 bg-zinc-950/95 z-10 -mt-1 pt-1">
       <div class="flex items-center gap-2.5 min-w-0">
         <img id="dossier-player-avatar" src="" alt="" class="w-9 h-9 rounded-full bg-zinc-800 object-cover flex-shrink-0 border border-indigo-400/40">
         <div class="min-w-0">
@@ -92,7 +99,7 @@
       <div id="dossier-clues-list" class="space-y-1.5"></div>
     </div>
 
-    <div class="space-y-1.5 pt-2 border-t border-zinc-800/80">
+    <div class="space-y-1.5 pt-2 border-t border-zinc-800/80 pb-1">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">🗳️ Histórico de Votos</span>
         <span id="dossier-votes-count" class="text-[10px] font-bold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">0</span>
@@ -267,7 +274,6 @@
           </div>
         </div>
 
-        <!-- Os 3 Papéis -->
         <div class="space-y-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">1. Os Papéis Sorteados</span>
           <div class="rounded-xl bg-zinc-900/90 border border-emerald-500/25 p-3 space-y-0.5">
@@ -301,7 +307,6 @@
           </div>
         </div>
 
-        <!-- Como funciona cada rodada -->
         <div class="space-y-1.5 pt-1 border-t border-zinc-800/80">
           <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">2. Passo a Passo da Rodada</span>
           <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
@@ -371,7 +376,6 @@
           </span>
         </div>
 
-        <!-- Categoria -->
         <div class="flex items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-2.5">
           <div>
             <span class="text-xs font-bold text-zinc-200 block">Categoria das Palavras</span>
@@ -387,9 +391,7 @@
           </select>
         </div>
 
-        <!-- Controle com botões + e - de Mr. White e Undercover -->
         <div class="space-y-2.5">
-          <!-- Mr. White -->
           <div class="bg-zinc-950/80 border border-indigo-500/25 rounded-xl p-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
@@ -414,7 +416,6 @@
             </div>
           </div>
 
-          <!-- Undercover -->
           <div class="bg-zinc-950/80 border border-amber-500/25 rounded-xl p-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
@@ -439,7 +440,6 @@
             </div>
           </div>
 
-          <!-- Resumo dos Cidadãos Comuns -->
           <div class="bg-zinc-950/60 border border-emerald-500/20 rounded-xl px-3 py-2 flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span class="text-xs">🛡️</span>
@@ -451,7 +451,6 @@
           </div>
         </div>
 
-        <!-- Opção: Saber quem é quem -->
         <label for="setting-reveal-roles"
           class="flex items-start justify-between gap-3 bg-zinc-950/85 border border-zinc-800 hover:border-indigo-500/40 rounded-xl p-3 cursor-pointer transition">
           <div class="space-y-0.5">
@@ -467,7 +466,6 @@
         </label>
       </div>
 
-      <!-- Lista de Jogadores -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -706,10 +704,8 @@
           Toque no nome de um jogador para ver o histórico de dicas e votos dele.
         </p>
 
-        <!-- Lista principal: durante dicas mostra dicas (clicável para abrir histórico); durante votação mostra votos + quem votou + voto ao clicar -->
         <div id="spotlight-players-grid" class="space-y-2"></div>
 
-        <!-- Rodapé da votação unificada -->
         <div id="phase-voting-area" class="pt-2 border-t border-zinc-800/80 space-y-2 hidden">
           <p id="voted-confirmation-msg" class="hidden text-xs text-emerald-400 font-medium text-center py-1">
             ✓ Seu voto foi registrado! Clique em outro nome para alterar ou aguarde os demais jogadores.
@@ -722,7 +718,6 @@
           </div>
         </div>
 
-        <!-- Chute do Mr. White -->
         <div id="phase-mrwhite-guess-area" class="pt-2 border-t border-amber-500/30 bg-amber-950/20 rounded-xl p-3.5 space-y-3 hidden">
           <div class="text-center space-y-1">
             <span class="inline-block bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full">
@@ -883,9 +878,6 @@
       ]
     };
 
-    // =========================================================
-    // SISTEMA DE ÁUDIO (WEB AUDIO API - MÚSICAS AMBIENTES E SFX)
-    // =========================================================
     const SoundManager = {
       ctx: null,
       muted: false,
@@ -1058,15 +1050,20 @@
       if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
         lastDossierAnchorRect = anchorEl.getBoundingClientRect();
       }
+      const pop = document.getElementById("player-dossier-popover");
+      pop.scrollTop = 0;
       renderPlayerDossier(currentRoomData);
+      pop.classList.remove("hidden");
       positionPlayerDossierPopover(lastDossierAnchorRect);
-      document.getElementById("player-dossier-popover").classList.remove("hidden");
     }
 
     function closePlayerDossier() {
       selectedDossierUid = null;
       const pop = document.getElementById("player-dossier-popover");
-      if (pop) pop.classList.add("hidden");
+      if (pop) {
+        pop.scrollTop = 0;
+        pop.classList.add("hidden");
+      }
     }
 
     function positionPlayerDossierPopover(rect = null) {
@@ -1077,23 +1074,40 @@
       const width = Math.min(window.innerWidth - margin * 2, 330);
       pop.style.width = `${width}px`;
 
+      const maxAllowedHeight = Math.min(window.innerHeight * 0.72, 440);
+      const actualHeight = Math.min(pop.scrollHeight || maxAllowedHeight, maxAllowedHeight);
+
       let left = Math.max(margin, (window.innerWidth - width) / 2);
-      let top = 96;
+      let top = Math.max(margin, (window.innerHeight - actualHeight) / 2);
 
       if (rect) {
         left = Math.min(
           Math.max(margin, rect.left + Math.min(rect.width * 0.1, 24)),
           window.innerWidth - width - margin
         );
-        top = rect.bottom + 8;
-        if (top + 280 > window.innerHeight - margin) {
-          top = Math.max(margin, rect.top - 260);
+        const belowTop = rect.bottom + 8;
+        if (belowTop + actualHeight <= window.innerHeight - margin) {
+          top = belowTop;
+        } else {
+          const aboveTop = rect.top - actualHeight - 8;
+          if (aboveTop >= margin) {
+            top = aboveTop;
+          } else {
+            top = Math.max(margin, Math.min(belowTop, window.innerHeight - actualHeight - margin));
+          }
         }
       }
 
       pop.style.left = `${left}px`;
       pop.style.top = `${top}px`;
     }
+
+    window.addEventListener("resize", () => {
+      const pop = document.getElementById("player-dossier-popover");
+      if (pop && !pop.classList.contains("hidden")) {
+        positionPlayerDossierPopover(lastDossierAnchorRect);
+      }
+    });
 
     function renderPlayerDossier(room) {
       const pop = document.getElementById("player-dossier-popover");
@@ -1111,7 +1125,6 @@
       document.getElementById("dossier-player-avatar").src = player.photo;
       document.getElementById("dossier-player-name").textContent = player.name;
 
-      // Dicas dadas por este jogador
       const playerClues = (room.clues || []).filter(c => c.uid === player.uid);
       document.getElementById("dossier-clues-count").textContent = playerClues.length;
       const cluesListEl = document.getElementById("dossier-clues-list");
@@ -1127,7 +1140,6 @@
         `).join("");
       }
 
-      // Votos: quem este jogador votou + quem votou neste jogador
       const votedForList = [];
       const votedByList = [];
 
@@ -1288,9 +1300,6 @@
       }
     }
 
-    // =========================================================
-    // NOTIFICAÇÃO DE 3 SEGUNDOS EM TELA CHEIA (DEMAIS ETAPAS/ELIMINAÇÃO)
-    // =========================================================
     let fullscreenOverlayTimer = null;
     let lastStageOverlayKey = null;
     let lastEliminationOverlayKey = null;
@@ -1444,9 +1453,6 @@
       }
     }
 
-    // =========================================================
-    // ESTADO E CONTROLES DA INTERFACE
-    // =========================================================
     let currentUser = null;
     let currentRoomCode = null;
     let currentRoomData = null;
@@ -3025,6 +3031,7 @@
 
       if (room.status === "clues" && selectedDossierUid) {
         renderPlayerDossier(room);
+        positionPlayerDossierPopover(lastDossierAnchorRect);
       }
 
       renderCluesDropdown(room);
