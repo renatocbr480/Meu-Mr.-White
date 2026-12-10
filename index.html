@@ -24,6 +24,13 @@
       border: 1px solid rgba(99, 102, 241, 0.35);
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
     }
+    .profile-popover-enter {
+      animation: popoverDrop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes popoverDrop {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .dossier-scroll-panel {
       max-height: min(72dvh, 440px);
       overflow-y: auto;
@@ -73,6 +80,69 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
+
+  <!-- BALÃO FLUTUANTE DE PERFIL / EDIÇÃO DE APELIDO -->
+  <div id="profile-speech-bubble"
+    class="fixed z-50 hidden w-[min(90vw,285px)] profile-popover-enter">
+    <div id="profile-bubble-arrow"
+      class="w-3.5 h-3.5 bg-zinc-950 border-l border-t border-indigo-400/50 rotate-45 -mb-2 relative z-10"></div>
+    <div class="floating-drawer rounded-2xl p-4 space-y-3 border-indigo-400/50 relative">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="bubble-user-avatar" src="" alt=""
+            class="w-12 h-12 rounded-full bg-zinc-800 object-cover border-2 border-indigo-400/50 flex-shrink-0 shadow-md">
+          <div class="min-w-0">
+            <span id="bubble-account-type" class="text-[10px] font-black uppercase tracking-wider text-indigo-400 block">
+              Perfil do Jogador
+            </span>
+
+            <!-- Visualização do Nome + Lápis -->
+            <div id="bubble-name-view" class="flex items-center gap-1.5 mt-0.5">
+              <span id="bubble-user-name" class="text-sm font-extrabold text-white truncate">Jogador</span>
+              <button type="button" onclick="startEditingNickname()" title="Editar nome / criar apelido"
+                class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-indigo-600/30 border border-zinc-700 hover:border-indigo-400/60 text-zinc-200 hover:text-indigo-200 flex items-center justify-center transition flex-shrink-0 active:scale-95">
+                ✏️
+              </button>
+            </div>
+            <span id="bubble-google-original-hint" class="text-[10px] text-zinc-400 truncate block mt-0.5 hidden"></span>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeProfileBubble()" title="Fechar"
+          class="w-6 h-6 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white text-xs font-bold flex items-center justify-center transition flex-shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Formulário de Edição de Apelido -->
+      <div id="bubble-edit-form" class="hidden space-y-2 pt-2 border-t border-zinc-800">
+        <label for="bubble-nickname-input" class="text-[11px] font-bold text-indigo-300 block">
+          Novo apelido padrão:
+        </label>
+        <input id="bubble-nickname-input" type="text" maxlength="20" placeholder="Digite seu apelido..."
+          onkeydown="if(event.key==='Enter') saveUserNickname(); if(event.key==='Escape') cancelEditingNickname();"
+          class="w-full bg-zinc-900 border border-indigo-500/60 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-semibold text-white placeholder-zinc-500 outline-none">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-save-nickname" onclick="saveUserNickname()"
+            class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2 px-3 rounded-xl transition active:scale-[0.98]">
+            Salvar Padrão
+          </button>
+          <button type="button" onclick="cancelEditingNickname()"
+            class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs py-2 px-2.5 rounded-xl transition">
+            Cancelar
+          </button>
+        </div>
+        <button type="button" id="btn-restore-google-name" onclick="restoreDefaultAccountName()"
+          class="hidden w-full text-[11px] text-zinc-400 hover:text-indigo-300 underline underline-offset-2 text-center pt-0.5 transition">
+          Restaurar nome original da conta Google
+        </button>
+      </div>
+
+      <div id="bubble-feedback-msg" class="hidden text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 text-center">
+        ✓ Apelido salvo como padrão para suas partidas!
+      </div>
+    </div>
+  </div>
 
   <!-- PAINEL FLUTUANTE DE HISTÓRICO DO JOGADOR (FASE DE DICAS) -->
   <div id="player-dossier-popover"
@@ -182,7 +252,7 @@
   <div id="app" class="w-full max-w-md mx-auto space-y-4">
     
     <!-- Cabeçalho Fixo -->
-    <header class="flex items-center justify-between px-2 py-1">
+    <header class="flex items-center justify-between px-2 py-1 relative z-30">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 font-extrabold text-white text-lg">
           W
@@ -202,10 +272,15 @@
           <span id="audio-label" class="hidden sm:inline text-[11px]">Som</span>
         </button>
 
-        <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
-          <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
-          <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
-          <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
+        <div id="user-pill" class="hidden flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 hover:border-indigo-500/40 rounded-full pl-1.5 pr-3 py-1 transition">
+          <button type="button" id="user-profile-trigger" onclick="toggleProfileBubble(event)"
+            title="Clique para ver perfil ou editar apelido"
+            class="flex items-center gap-2 rounded-full pr-1 py-0.5 hover:bg-zinc-800/80 transition cursor-pointer group">
+            <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover ring-1 ring-transparent group-hover:ring-indigo-400 transition">
+            <span id="user-name" class="text-xs font-medium text-zinc-200 group-hover:text-indigo-300 max-w-[95px] truncate transition">Jogador</span>
+          </button>
+          <span class="text-zinc-700 text-xs select-none">|</span>
+          <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 text-xs font-semibold transition">Sair</button>
         </div>
       </div>
     </header>
@@ -243,7 +318,7 @@
           </div>
 
           <div class="flex gap-2">
-            <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="16"
+            <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="20"
               onkeydown="if(event.key==='Enter') loginAsGuest()"
               class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none">
             <button onclick="loginAsGuest()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-4 py-2.5 rounded-xl text-sm transition">
@@ -1054,6 +1129,241 @@
     }
 
     // =========================================================
+    // PERFIL DO JOGADOR & APELIDO PADRÃO PERSISTENTE (GOOGLE / LOCAL)
+    // =========================================================
+    let profileBubbleOpen = false;
+    let editingNicknameMode = false;
+
+    const ProfileStore = {
+      async getCustomNickname(uid) {
+        if (!uid) return null;
+        if (isFirebaseConfigured && db && !uid.startsWith("guest_")) {
+          try {
+            const snap = await db.collection("mrwhite_profiles").doc(uid).get();
+            if (snap.exists && snap.data().nickname) {
+              const nick = String(snap.data().nickname).trim();
+              try { localStorage.setItem("mrwhite_nickname_" + uid, nick); } catch (e) {}
+              return nick;
+            }
+          } catch (e) {
+            console.warn("Erro ao carregar perfil do Firestore:", e);
+          }
+        }
+        try {
+          const localNick = localStorage.getItem("mrwhite_nickname_" + uid);
+          return localNick ? localNick.trim() : null;
+        } catch (e) {
+          return null;
+        }
+      },
+
+      async saveCustomNickname(uid, nickname, originalName = "") {
+        if (!uid) return;
+        const cleanNick = String(nickname || "").trim();
+        try {
+          if (cleanNick) {
+            localStorage.setItem("mrwhite_nickname_" + uid, cleanNick);
+          } else {
+            localStorage.removeItem("mrwhite_nickname_" + uid);
+          }
+        } catch (e) {}
+
+        if (isFirebaseConfigured && db && !uid.startsWith("guest_")) {
+          try {
+            await db.collection("mrwhite_profiles").doc(uid).set({
+              uid,
+              nickname: cleanNick,
+              originalGoogleName: originalName,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          } catch (e) {
+            console.warn("Erro ao salvar apelido no Firestore:", e);
+          }
+        }
+      }
+    };
+
+    function positionProfileBubble() {
+      const bubble = document.getElementById("profile-speech-bubble");
+      const arrow = document.getElementById("profile-bubble-arrow");
+      const trigger = document.getElementById("user-profile-trigger") || document.getElementById("user-pill");
+      if (!bubble || !trigger) return;
+
+      const rect = trigger.getBoundingClientRect();
+      const margin = 12;
+      const bubbleWidth = Math.min(window.innerWidth - margin * 2, 285);
+      bubble.style.width = `${bubbleWidth}px`;
+
+      const centerTriggerX = rect.left + rect.width / 2;
+      let left = centerTriggerX - bubbleWidth * 0.65;
+      left = Math.max(margin, Math.min(left, window.innerWidth - bubbleWidth - margin));
+
+      const top = rect.bottom + 10;
+      bubble.style.left = `${left}px`;
+      bubble.style.top = `${top}px`;
+
+      if (arrow) {
+        const arrowLeft = Math.max(18, Math.min(centerTriggerX - left - 7, bubbleWidth - 26));
+        arrow.style.marginLeft = `${arrowLeft}px`;
+      }
+    }
+
+    function syncProfileBubbleUI() {
+      if (!currentUser) return;
+      const avatarEl = document.getElementById("bubble-user-avatar");
+      const nameEl = document.getElementById("bubble-user-name");
+      const typeEl = document.getElementById("bubble-account-type");
+      const hintEl = document.getElementById("bubble-google-original-hint");
+      const restoreBtn = document.getElementById("btn-restore-google-name");
+
+      if (avatarEl) avatarEl.src = currentUser.photo;
+      if (nameEl) nameEl.textContent = currentUser.name;
+
+      const isGoogle = Boolean(currentUser.isGoogle);
+      if (typeEl) {
+        typeEl.textContent = isGoogle ? "Conta Google Conectada" : "Conta Convidado";
+      }
+
+      if (isGoogle && currentUser.originalName && currentUser.originalName !== currentUser.name) {
+        if (hintEl) {
+          hintEl.textContent = `Conta Google: ${currentUser.originalName}`;
+          hintEl.classList.remove("hidden");
+        }
+        if (restoreBtn) restoreBtn.classList.remove("hidden");
+      } else {
+        if (hintEl) hintEl.classList.add("hidden");
+        if (restoreBtn) restoreBtn.classList.add("hidden");
+      }
+    }
+
+    function toggleProfileBubble(event) {
+      if (event) event.stopPropagation();
+      if (!currentUser) return;
+
+      if (profileBubbleOpen) {
+        closeProfileBubble();
+      } else {
+        closeRightDrawer();
+        closePlayerDossier();
+        profileBubbleOpen = true;
+        editingNicknameMode = false;
+        document.getElementById("bubble-edit-form").classList.add("hidden");
+        document.getElementById("bubble-name-view").classList.remove("hidden");
+        document.getElementById("bubble-feedback-msg").classList.add("hidden");
+        syncProfileBubbleUI();
+
+        const bubble = document.getElementById("profile-speech-bubble");
+        bubble.classList.remove("hidden");
+        positionProfileBubble();
+      }
+    }
+
+    function closeProfileBubble() {
+      profileBubbleOpen = false;
+      editingNicknameMode = false;
+      const bubble = document.getElementById("profile-speech-bubble");
+      if (bubble) bubble.classList.add("hidden");
+    }
+
+    function startEditingNickname() {
+      if (!currentUser) return;
+      editingNicknameMode = true;
+      document.getElementById("bubble-feedback-msg").classList.add("hidden");
+      document.getElementById("bubble-name-view").classList.add("hidden");
+      document.getElementById("bubble-edit-form").classList.remove("hidden");
+
+      const input = document.getElementById("bubble-nickname-input");
+      input.value = currentUser.name;
+      positionProfileBubble();
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 20);
+    }
+
+    function cancelEditingNickname() {
+      editingNicknameMode = false;
+      document.getElementById("bubble-edit-form").classList.add("hidden");
+      document.getElementById("bubble-name-view").classList.remove("hidden");
+      positionProfileBubble();
+    }
+
+    async function applyUpdatedDisplayName(newName) {
+      if (!currentUser) return;
+      const cleanName = String(newName || "").trim();
+      if (!cleanName) return;
+
+      currentUser.name = cleanName;
+      document.getElementById("user-name").textContent = cleanName;
+
+      if (!currentUser.isGoogle) {
+        safeSessionSet("mrwhite_guest_user", JSON.stringify(currentUser));
+      }
+
+      if (currentRoomCode && currentRoomData && Array.isArray(currentRoomData.players)) {
+        const idx = currentRoomData.players.findIndex(p => p.uid === currentUser.uid);
+        if (idx !== -1 && currentRoomData.players[idx].name !== cleanName) {
+          const updatedPlayers = currentRoomData.players.map(p =>
+            p.uid === currentUser.uid ? { ...p, name: cleanName } : p
+          );
+          await Store.updateRoom(currentRoomCode, { players: updatedPlayers });
+        }
+      }
+    }
+
+    async function saveUserNickname() {
+      if (!currentUser) return;
+      const input = document.getElementById("bubble-nickname-input");
+      const newNick = input.value.trim();
+      if (!newNick) {
+        input.focus();
+        return;
+      }
+
+      const saveBtn = document.getElementById("btn-save-nickname");
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Salvando...";
+      }
+
+      try {
+        await ProfileStore.saveCustomNickname(
+          currentUser.uid,
+          newNick,
+          currentUser.originalName || newNick
+        );
+        await applyUpdatedDisplayName(newNick);
+        syncProfileBubbleUI();
+        cancelEditingNickname();
+
+        const feedback = document.getElementById("bubble-feedback-msg");
+        feedback.textContent = currentUser.isGoogle
+          ? "✓ Apelido salvo como padrão para sua conta Google!"
+          : "✓ Apelido atualizado com sucesso!";
+        feedback.classList.remove("hidden");
+        positionProfileBubble();
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Salvar Padrão";
+        }
+      }
+    }
+
+    async function restoreDefaultAccountName() {
+      if (!currentUser || !currentUser.originalName) return;
+      await ProfileStore.saveCustomNickname(currentUser.uid, "", currentUser.originalName);
+      await applyUpdatedDisplayName(currentUser.originalName);
+      syncProfileBubbleUI();
+      cancelEditingNickname();
+
+      const feedback = document.getElementById("bubble-feedback-msg");
+      feedback.textContent = "✓ Nome original da conta Google restaurado!";
+      feedback.classList.remove("hidden");
+      positionProfileBubble();
+    }
+
+    // =========================================================
     // PAINEL FLUTUANTE DE HISTÓRICO DO JOGADOR (FASE DE DICAS)
     // =========================================================
     let selectedDossierUid = null;
@@ -1066,6 +1376,7 @@
         return;
       }
 
+      closeProfileBubble();
       selectedDossierUid = uid;
       if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
         lastDossierAnchorRect = anchorEl.getBoundingClientRect();
@@ -1126,6 +1437,9 @@
       const pop = document.getElementById("player-dossier-popover");
       if (pop && !pop.classList.contains("hidden")) {
         positionPlayerDossierPopover(lastDossierAnchorRect);
+      }
+      if (profileBubbleOpen) {
+        positionProfileBubble();
       }
     });
 
@@ -1518,6 +1832,9 @@
 
     function setRightDrawerState(open) {
       rightDrawerOpen = Boolean(open);
+      if (rightDrawerOpen) {
+        closeProfileBubble();
+      }
       const drawer = document.getElementById("right-floating-drawer");
       const chevron = document.getElementById("drawer-chevron");
       if (drawer) drawer.classList.toggle("hidden", !rightDrawerOpen);
@@ -1541,6 +1858,13 @@
     }
 
     document.addEventListener("click", (event) => {
+      if (profileBubbleOpen) {
+        const bubble = document.getElementById("profile-speech-bubble");
+        const trigger = document.getElementById("user-profile-trigger");
+        if (bubble && !bubble.contains(event.target) && (!trigger || !trigger.contains(event.target))) {
+          closeProfileBubble();
+        }
+      }
       if (rightDrawerOpen) {
         const hud = document.getElementById("right-floating-hud");
         if (hud && !hud.contains(event.target)) {
@@ -1560,6 +1884,7 @@
       if (event.key === "Escape") {
         hideFullscreenOverlay();
         closePlayerDossier();
+        closeProfileBubble();
         if (rightDrawerOpen) closeRightDrawer();
       }
     });
@@ -1757,9 +2082,13 @@
         try {
           auth.onAuthStateChanged(async user => {
             if (user) {
+              const googleOriginalName = user.displayName || (user.email ? user.email.split("@")[0] : "Jogador");
+              const savedNickname = await ProfileStore.getCustomNickname(user.uid);
               await setLoggedUser({
                 uid: user.uid,
-                name: user.displayName || (user.email ? user.email.split("@")[0] : "Jogador"),
+                name: savedNickname || googleOriginalName,
+                originalName: googleOriginalName,
+                isGoogle: true,
                 photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
               });
             } else {
@@ -1811,6 +2140,8 @@
       const userObj = {
         uid,
         name,
+        originalName: name,
+        isGoogle: false,
         photo: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`
       };
       safeSessionSet("mrwhite_guest_user", JSON.stringify(userObj));
@@ -1823,6 +2154,7 @@
       document.getElementById("user-pill").classList.remove("hidden");
       document.getElementById("user-name").textContent = userObj.name;
       document.getElementById("user-avatar").src = userObj.photo;
+      syncProfileBubbleUI();
 
       const urlRoom = safeGetUrlRoom();
       if (urlRoom && !currentRoomCode) {
@@ -1833,6 +2165,7 @@
     }
 
     async function logout() {
+      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
@@ -1955,8 +2288,8 @@
         return;
       }
 
-      const alreadyIn = room.players.some(p => p.uid === currentUser.uid);
-      if (!alreadyIn) {
+      const existingIdx = room.players.findIndex(p => p.uid === currentUser.uid);
+      if (existingIdx === -1) {
         if (room.status !== "lobby") {
           errEl.textContent = "Esta partida já está em andamento.";
           errEl.classList.remove("hidden");
@@ -1974,6 +2307,9 @@
           score: 0,
           lastMatchPoints: 0
         });
+        await Store.updateRoom(code, { players: room.players });
+      } else if (room.players[existingIdx].name !== currentUser.name) {
+        room.players[existingIdx].name = currentUser.name;
         await Store.updateRoom(code, { players: room.players });
       }
 
@@ -1999,6 +2335,7 @@
 
     async function leaveRoom() {
       clearTimeout(botTimer);
+      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
@@ -2155,6 +2492,7 @@
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
+      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       await Store.updateRoom(currentRoomCode, {
@@ -2486,6 +2824,7 @@
 
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
