@@ -24,12 +24,23 @@
       border: 1px solid rgba(99, 102, 241, 0.35);
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
     }
-    .profile-popover-enter {
-      animation: popoverDrop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    .invite-drawer-70 {
+      width: 70vw;
+      max-width: 560px;
+      min-width: 260px;
+      background: rgba(12, 12, 16, 0.98);
+      backdrop-filter: blur(18px);
+      border-left: 1px solid rgba(99, 102, 241, 0.45);
+      box-shadow: -20px 0 50px rgba(0, 0, 0, 0.78);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    @keyframes popoverDrop {
-      0% { opacity: 0; transform: translateY(-6px) scale(0.96); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    .invite-drawer-closed {
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+    .invite-drawer-open {
+      transform: translateX(0);
+      pointer-events: auto;
     }
     .dossier-scroll-panel {
       max-height: min(72dvh, 440px);
@@ -81,65 +92,99 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
 
-  <!-- BALÃO FLUTUANTE DE PERFIL / EDIÇÃO DE APELIDO -->
-  <div id="profile-speech-bubble"
-    class="fixed z-50 hidden w-[min(90vw,285px)] profile-popover-enter">
-    <div id="profile-bubble-arrow"
-      class="w-3.5 h-3.5 bg-zinc-950 border-l border-t border-indigo-400/50 rotate-45 -mb-2 relative z-10"></div>
-    <div class="floating-drawer rounded-2xl p-4 space-y-3 border-indigo-400/50 relative">
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <img id="bubble-user-avatar" src="" alt=""
-            class="w-12 h-12 rounded-full bg-zinc-800 object-cover border-2 border-indigo-400/50 flex-shrink-0 shadow-md">
-          <div class="min-w-0">
-            <span id="bubble-account-type" class="text-[10px] font-black uppercase tracking-wider text-indigo-400 block">
-              Perfil do Jogador
-            </span>
+  <!-- BACKDROP + ABA DESLIZANTE (DIREITA -> ESQUERDA, 70% DA TELA) PARA BUSCAR JOGADORES GOOGLE -->
+  <div id="invite-drawer-backdrop" onclick="closeInviteDrawer()"
+    class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-xs transition-opacity"></div>
 
-            <!-- Visualização do Nome + Lápis -->
-            <div id="bubble-name-view" class="flex items-center gap-1.5 mt-0.5">
-              <span id="bubble-user-name" class="text-sm font-extrabold text-white truncate">Jogador</span>
-              <button type="button" onclick="startEditingNickname()" title="Editar nome / criar apelido"
-                class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-indigo-600/30 border border-zinc-700 hover:border-indigo-400/60 text-zinc-200 hover:text-indigo-200 flex items-center justify-center transition flex-shrink-0 active:scale-95">
-                ✏️
-              </button>
-            </div>
-            <span id="bubble-google-original-hint" class="text-[10px] text-zinc-400 truncate block mt-0.5 hidden"></span>
-          </div>
+  <aside id="invite-players-drawer"
+    class="invite-drawer-70 invite-drawer-closed fixed top-0 right-0 bottom-0 z-50 flex flex-col justify-between p-4">
+    <div class="space-y-3 overflow-y-auto pr-0.5 flex-1">
+      <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3 sticky top-0 bg-zinc-950/95 z-10 pt-0.5">
+        <div class="min-w-0">
+          <span class="text-[10px] font-black uppercase tracking-widest text-indigo-400 block">Contas Google</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-white truncate">Buscar Jogadores</h3>
         </div>
-
-        <button type="button" onclick="closeProfileBubble()" title="Fechar"
-          class="w-6 h-6 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white text-xs font-bold flex items-center justify-center transition flex-shrink-0">
-          ✕
-        </button>
-      </div>
-
-      <!-- Formulário de Edição de Apelido -->
-      <div id="bubble-edit-form" class="hidden space-y-2 pt-2 border-t border-zinc-800">
-        <label for="bubble-nickname-input" class="text-[11px] font-bold text-indigo-300 block">
-          Novo apelido padrão:
-        </label>
-        <input id="bubble-nickname-input" type="text" maxlength="20" placeholder="Digite seu apelido..."
-          onkeydown="if(event.key==='Enter') saveUserNickname(); if(event.key==='Escape') cancelEditingNickname();"
-          class="w-full bg-zinc-900 border border-indigo-500/60 focus:border-indigo-400 rounded-xl px-3 py-2 text-xs font-semibold text-white placeholder-zinc-500 outline-none">
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-save-nickname" onclick="saveUserNickname()"
-            class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2 px-3 rounded-xl transition active:scale-[0.98]">
-            Salvar Padrão
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="refreshGoogleUsersDirectory()" title="Atualizar lista"
+            class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 transition">
+            ↻
           </button>
-          <button type="button" onclick="cancelEditingNickname()"
-            class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs py-2 px-2.5 rounded-xl transition">
-            Cancelar
+          <button type="button" onclick="closeInviteDrawer()" title="Fechar"
+            class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-bold flex items-center justify-center transition">
+            ✕
           </button>
         </div>
-        <button type="button" id="btn-restore-google-name" onclick="restoreDefaultAccountName()"
-          class="hidden w-full text-[11px] text-zinc-400 hover:text-indigo-300 underline underline-offset-2 text-center pt-0.5 transition">
-          Restaurar nome original da conta Google
-        </button>
       </div>
 
-      <div id="bubble-feedback-msg" class="hidden text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 text-center">
-        ✓ Apelido salvo como padrão para suas partidas!
+      <div class="rounded-xl bg-zinc-900/90 border border-zinc-800 px-3 py-2 flex items-center justify-between text-[11px]">
+        <span class="text-zinc-400">Sala atual: <strong id="invite-drawer-room-code" class="font-mono text-indigo-300">----</strong></span>
+        <span id="invite-drawer-online-count" class="font-extrabold text-emerald-400">0 online</span>
+      </div>
+
+      <div id="invite-feedback-banner" class="hidden rounded-xl px-3 py-2 text-xs font-bold border"></div>
+
+      <div id="google-users-list" class="space-y-2">
+        <p class="text-xs text-zinc-500 italic py-4 text-center">Carregando jogadores Google...</p>
+      </div>
+    </div>
+
+    <div class="pt-3 border-t border-zinc-800/90 text-[10px] text-zinc-400 flex items-center justify-between">
+      <span>Página aberta = Online · Fechada = Offline</span>
+      <span class="text-indigo-300 font-bold">70% tela</span>
+    </div>
+  </aside>
+
+  <!-- NOTIFICAÇÃO PERMANENTE NA TELA AO RECEBER CONVITE PARA LOBBY -->
+  <div id="incoming-invite-modal"
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-5 bg-black/80 backdrop-blur-md select-none">
+    <div class="alert-pop w-full max-w-md rounded-3xl border-2 border-indigo-400/80 bg-gradient-to-b from-indigo-950/90 via-zinc-900 to-zinc-950 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-500/25 text-indigo-300 border border-indigo-400/40">
+          📩 Convite de Sala
+        </span>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 rounded-full">
+          Pendente
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3 bg-zinc-950/75 border border-zinc-800 rounded-2xl p-3">
+        <img id="invite-from-avatar" src="" alt="" class="w-11 h-11 rounded-full bg-zinc-800 object-cover border border-indigo-400/40 flex-shrink-0">
+        <div class="min-w-0">
+          <span class="text-[11px] text-zinc-400 block">Convidado por</span>
+          <h3 id="invite-from-name" class="text-base font-extrabold text-white truncate">Jogador</h3>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-zinc-950/90 border border-zinc-800 p-3.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Código da Sala:</span>
+          <span id="invite-room-code" class="font-mono text-sm font-black text-indigo-300 tracking-widest">----</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Categoria:</span>
+          <span id="invite-room-category" class="font-bold text-zinc-100">Aleatório</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Jogadores no Lobby:</span>
+          <span id="invite-room-players" class="font-bold text-emerald-300">1</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Papéis Configurados:</span>
+          <span id="invite-room-roles" class="font-bold text-amber-300">Mr. White: 1 · Undercover: 0</span>
+        </div>
+      </div>
+
+      <p id="invite-action-error" class="text-xs text-rose-400 text-center hidden"></p>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="btn-decline-invite" onclick="respondToInvite('declined')"
+          class="w-full bg-zinc-800 hover:bg-rose-950/70 text-zinc-200 hover:text-rose-300 border border-zinc-700 hover:border-rose-500/40 font-extrabold py-3 px-4 rounded-xl text-sm transition active:scale-[0.98]">
+          ✕ Rejeitar
+        </button>
+        <button type="button" id="btn-accept-invite" onclick="respondToInvite('accepted')"
+          class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold py-3 px-4 rounded-xl text-sm shadow-lg shadow-emerald-600/30 transition active:scale-[0.98]">
+          ✓ Aceitar
+        </button>
       </div>
     </div>
   </div>
@@ -252,7 +297,7 @@
   <div id="app" class="w-full max-w-md mx-auto space-y-4">
     
     <!-- Cabeçalho Fixo -->
-    <header class="flex items-center justify-between px-2 py-1 relative z-30">
+    <header class="flex items-center justify-between px-2 py-1">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 font-extrabold text-white text-lg">
           W
@@ -272,15 +317,10 @@
           <span id="audio-label" class="hidden sm:inline text-[11px]">Som</span>
         </button>
 
-        <div id="user-pill" class="hidden flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 hover:border-indigo-500/40 rounded-full pl-1.5 pr-3 py-1 transition">
-          <button type="button" id="user-profile-trigger" onclick="toggleProfileBubble(event)"
-            title="Clique para ver perfil ou editar apelido"
-            class="flex items-center gap-2 rounded-full pr-1 py-0.5 hover:bg-zinc-800/80 transition cursor-pointer group">
-            <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover ring-1 ring-transparent group-hover:ring-indigo-400 transition">
-            <span id="user-name" class="text-xs font-medium text-zinc-200 group-hover:text-indigo-300 max-w-[95px] truncate transition">Jogador</span>
-          </button>
-          <span class="text-zinc-700 text-xs select-none">|</span>
-          <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 text-xs font-semibold transition">Sair</button>
+        <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
+          <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
+          <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
+          <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
         </div>
       </div>
     </header>
@@ -318,7 +358,7 @@
           </div>
 
           <div class="flex gap-2">
-            <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="20"
+            <input id="guest-name-input" type="text" placeholder="Seu apelido..." maxlength="16"
               onkeydown="if(event.key==='Enter') loginAsGuest()"
               class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none">
             <button onclick="loginAsGuest()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold px-4 py-2.5 rounded-xl text-sm transition">
@@ -415,12 +455,16 @@
 
     <!-- TELA 3: LOBBY DA SALA -->
     <section id="screen-lobby" class="glass-card rounded-2xl p-5 shadow-2xl space-y-5 hidden">
-      <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-xl p-3.5">
+      <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 rounded-xl p-3.5">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-zinc-400 block">Código da Sala</span>
           <span id="lobby-room-code" class="font-mono text-2xl font-extrabold text-indigo-400 tracking-widest">----</span>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" onclick="openInviteDrawer()" id="btn-search-players"
+            class="bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold px-3 py-2 rounded-lg text-white shadow-md shadow-indigo-600/25 transition flex items-center gap-1">
+            <span>🔍 Buscar jogadores</span>
+          </button>
           <button onclick="copyRoomLink()" id="btn-copy-code" class="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-2 rounded-lg text-zinc-200 transition">
             🔗 Copiar Link
           </button>
@@ -1118,6 +1162,11 @@
       playNotifyMyTurn() {
         this.playTone({ freq: 587.33, type: "sine", duration: 0.16, gain: 0.038, delay: 0 });
         this.playTone({ freq: 880.00, type: "sine", duration: 0.26, gain: 0.038, delay: 0.1 });
+      },
+
+      playNotifyInvite() {
+        this.playTone({ freq: 587.33, type: "sine", duration: 0.18, gain: 0.045, delay: 0 });
+        this.playTone({ freq: 783.99, type: "sine", duration: 0.24, gain: 0.045, delay: 0.12 });
       }
     };
 
@@ -1129,238 +1178,500 @@
     }
 
     // =========================================================
-    // PERFIL DO JOGADOR & APELIDO PADRÃO PERSISTENTE (GOOGLE / LOCAL)
+    // PRESENÇA ONLINE/OFFLINE (CONTAS GOOGLE) + CONVITES DE LOBBY
     // =========================================================
-    let profileBubbleOpen = false;
-    let editingNicknameMode = false;
+    const ONLINE_WINDOW_MS = 65000;
+    const HEARTBEAT_INTERVAL_MS = 22000;
 
-    const ProfileStore = {
-      async getCustomNickname(uid) {
-        if (!uid) return null;
-        if (isFirebaseConfigured && db && !uid.startsWith("guest_")) {
-          try {
-            const snap = await db.collection("mrwhite_profiles").doc(uid).get();
-            if (snap.exists && snap.data().nickname) {
-              const nick = String(snap.data().nickname).trim();
-              try { localStorage.setItem("mrwhite_nickname_" + uid, nick); } catch (e) {}
-              return nick;
-            }
-          } catch (e) {
-            console.warn("Erro ao carregar perfil do Firestore:", e);
-          }
-        }
+    let presenceHeartbeatTimer = null;
+    let googleUsersListCache = [];
+    let unsubscribeGoogleUsers = null;
+    let unsubscribeIncomingInvites = null;
+    let activePendingInvite = null;
+    let lastAlertedInviteId = null;
+    let sentInvitesFeedback = {}; // `${targetUid}_${roomCode}` -> { text, ok }
+
+    function isGoogleUserOnline(userDoc) {
+      if (!userDoc || userDoc.isOnline === false) return false;
+      let lastSeenMs = 0;
+      if (userDoc.lastSeen && typeof userDoc.lastSeen.toMillis === "function") {
+        lastSeenMs = userDoc.lastSeen.toMillis();
+      } else if (typeof userDoc.lastSeenMs === "number") {
+        lastSeenMs = userDoc.lastSeenMs;
+      } else if (typeof userDoc.lastSeen === "number") {
+        lastSeenMs = userDoc.lastSeen;
+      }
+      if (!lastSeenMs) return false;
+      return (Date.now() - lastSeenMs) <= ONLINE_WINDOW_MS;
+    }
+
+    function setLocalGoogleUserDoc(userObj) {
+      try {
+        const raw = localStorage.getItem("mrwhite_google_users");
+        const map = raw ? JSON.parse(raw) : {};
+        map[userObj.uid] = userObj;
+        localStorage.setItem("mrwhite_google_users", JSON.stringify(map));
+        window.dispatchEvent(new Event("local-google-users-update"));
+      } catch (e) {}
+    }
+
+    function getLocalGoogleUsersList() {
+      try {
+        const raw = localStorage.getItem("mrwhite_google_users");
+        const map = raw ? JSON.parse(raw) : {};
+        return Object.values(map);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setLocalInviteDoc(inviteId, inviteData) {
+      try {
+        const raw = localStorage.getItem("mrwhite_invites_store");
+        const map = raw ? JSON.parse(raw) : {};
+        map[inviteId] = inviteData;
+        localStorage.setItem("mrwhite_invites_store", JSON.stringify(map));
+        window.dispatchEvent(new Event("local-invites-update"));
+      } catch (e) {}
+    }
+
+    function getLocalInvitesForTarget(targetUid) {
+      try {
+        const raw = localStorage.getItem("mrwhite_invites_store");
+        const map = raw ? JSON.parse(raw) : {};
+        return Object.values(map).filter(inv => inv && inv.toUid === targetUid && inv.status === "pending");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function writeGooglePresence(isOnline) {
+      if (!currentUser || !currentUser.isGoogle) return;
+      const nowMs = Date.now();
+      const payload = {
+        uid: currentUser.uid,
+        name: currentUser.name,
+        photo: currentUser.photo,
+        isGoogle: true,
+        isOnline: Boolean(isOnline),
+        lastSeenMs: nowMs
+      };
+
+      setLocalGoogleUserDoc(payload);
+
+      if (isFirebaseConfigured && db) {
         try {
-          const localNick = localStorage.getItem("mrwhite_nickname_" + uid);
-          return localNick ? localNick.trim() : null;
+          await db.collection("mrwhite_users").doc(currentUser.uid).set({
+            ...payload,
+            lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
         } catch (e) {
-          return null;
+          console.warn("Erro ao atualizar presença Google:", e);
         }
-      },
-
-      async saveCustomNickname(uid, nickname, originalName = "") {
-        if (!uid) return;
-        const cleanNick = String(nickname || "").trim();
-        try {
-          if (cleanNick) {
-            localStorage.setItem("mrwhite_nickname_" + uid, cleanNick);
-          } else {
-            localStorage.removeItem("mrwhite_nickname_" + uid);
-          }
-        } catch (e) {}
-
-        if (isFirebaseConfigured && db && !uid.startsWith("guest_")) {
-          try {
-            await db.collection("mrwhite_profiles").doc(uid).set({
-              uid,
-              nickname: cleanNick,
-              originalGoogleName: originalName,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-          } catch (e) {
-            console.warn("Erro ao salvar apelido no Firestore:", e);
-          }
-        }
-      }
-    };
-
-    function positionProfileBubble() {
-      const bubble = document.getElementById("profile-speech-bubble");
-      const arrow = document.getElementById("profile-bubble-arrow");
-      const trigger = document.getElementById("user-profile-trigger") || document.getElementById("user-pill");
-      if (!bubble || !trigger) return;
-
-      const rect = trigger.getBoundingClientRect();
-      const margin = 12;
-      const bubbleWidth = Math.min(window.innerWidth - margin * 2, 285);
-      bubble.style.width = `${bubbleWidth}px`;
-
-      const centerTriggerX = rect.left + rect.width / 2;
-      let left = centerTriggerX - bubbleWidth * 0.65;
-      left = Math.max(margin, Math.min(left, window.innerWidth - bubbleWidth - margin));
-
-      const top = rect.bottom + 10;
-      bubble.style.left = `${left}px`;
-      bubble.style.top = `${top}px`;
-
-      if (arrow) {
-        const arrowLeft = Math.max(18, Math.min(centerTriggerX - left - 7, bubbleWidth - 26));
-        arrow.style.marginLeft = `${arrowLeft}px`;
       }
     }
 
-    function syncProfileBubbleUI() {
-      if (!currentUser) return;
-      const avatarEl = document.getElementById("bubble-user-avatar");
-      const nameEl = document.getElementById("bubble-user-name");
-      const typeEl = document.getElementById("bubble-account-type");
-      const hintEl = document.getElementById("bubble-google-original-hint");
-      const restoreBtn = document.getElementById("btn-restore-google-name");
+    function startGooglePresenceLoop() {
+      stopGooglePresenceLoop();
+      if (!currentUser || !currentUser.isGoogle) return;
 
-      if (avatarEl) avatarEl.src = currentUser.photo;
-      if (nameEl) nameEl.textContent = currentUser.name;
+      writeGooglePresence(true);
+      presenceHeartbeatTimer = setInterval(() => {
+        if (!currentUser || !currentUser.isGoogle) return;
+        const stillActive = document.visibilityState === "visible";
+        writeGooglePresence(stillActive);
+      }, HEARTBEAT_INTERVAL_MS);
+    }
 
-      const isGoogle = Boolean(currentUser.isGoogle);
-      if (typeEl) {
-        typeEl.textContent = isGoogle ? "Conta Google Conectada" : "Conta Convidado";
+    function stopGooglePresenceLoop() {
+      if (presenceHeartbeatTimer) {
+        clearInterval(presenceHeartbeatTimer);
+        presenceHeartbeatTimer = null;
       }
+    }
 
-      if (isGoogle && currentUser.originalName && currentUser.originalName !== currentUser.name) {
-        if (hintEl) {
-          hintEl.textContent = `Conta Google: ${currentUser.originalName}`;
-          hintEl.classList.remove("hidden");
-        }
-        if (restoreBtn) restoreBtn.classList.remove("hidden");
+    document.addEventListener("visibilitychange", () => {
+      if (!currentUser || !currentUser.isGoogle) return;
+      if (document.visibilityState === "visible") {
+        writeGooglePresence(true);
       } else {
-        if (hintEl) hintEl.classList.add("hidden");
-        if (restoreBtn) restoreBtn.classList.add("hidden");
+        writeGooglePresence(false);
       }
-    }
+    });
 
-    function toggleProfileBubble(event) {
-      if (event) event.stopPropagation();
-      if (!currentUser) return;
-
-      if (profileBubbleOpen) {
-        closeProfileBubble();
-      } else {
-        closeRightDrawer();
-        closePlayerDossier();
-        profileBubbleOpen = true;
-        editingNicknameMode = false;
-        document.getElementById("bubble-edit-form").classList.add("hidden");
-        document.getElementById("bubble-name-view").classList.remove("hidden");
-        document.getElementById("bubble-feedback-msg").classList.add("hidden");
-        syncProfileBubbleUI();
-
-        const bubble = document.getElementById("profile-speech-bubble");
-        bubble.classList.remove("hidden");
-        positionProfileBubble();
-      }
-    }
-
-    function closeProfileBubble() {
-      profileBubbleOpen = false;
-      editingNicknameMode = false;
-      const bubble = document.getElementById("profile-speech-bubble");
-      if (bubble) bubble.classList.add("hidden");
-    }
-
-    function startEditingNickname() {
-      if (!currentUser) return;
-      editingNicknameMode = true;
-      document.getElementById("bubble-feedback-msg").classList.add("hidden");
-      document.getElementById("bubble-name-view").classList.add("hidden");
-      document.getElementById("bubble-edit-form").classList.remove("hidden");
-
-      const input = document.getElementById("bubble-nickname-input");
-      input.value = currentUser.name;
-      positionProfileBubble();
-      setTimeout(() => {
-        input.focus();
-        input.select();
-      }, 20);
-    }
-
-    function cancelEditingNickname() {
-      editingNicknameMode = false;
-      document.getElementById("bubble-edit-form").classList.add("hidden");
-      document.getElementById("bubble-name-view").classList.remove("hidden");
-      positionProfileBubble();
-    }
-
-    async function applyUpdatedDisplayName(newName) {
-      if (!currentUser) return;
-      const cleanName = String(newName || "").trim();
-      if (!cleanName) return;
-
-      currentUser.name = cleanName;
-      document.getElementById("user-name").textContent = cleanName;
-
-      if (!currentUser.isGoogle) {
-        safeSessionSet("mrwhite_guest_user", JSON.stringify(currentUser));
-      }
-
-      if (currentRoomCode && currentRoomData && Array.isArray(currentRoomData.players)) {
-        const idx = currentRoomData.players.findIndex(p => p.uid === currentUser.uid);
-        if (idx !== -1 && currentRoomData.players[idx].name !== cleanName) {
-          const updatedPlayers = currentRoomData.players.map(p =>
-            p.uid === currentUser.uid ? { ...p, name: cleanName } : p
-          );
-          await Store.updateRoom(currentRoomCode, { players: updatedPlayers });
+    window.addEventListener("beforeunload", () => {
+      if (currentUser && currentUser.isGoogle) {
+        const nowMs = Date.now();
+        setLocalGoogleUserDoc({
+          uid: currentUser.uid,
+          name: currentUser.name,
+          photo: currentUser.photo,
+          isGoogle: true,
+          isOnline: false,
+          lastSeenMs: nowMs
+        });
+        if (isFirebaseConfigured && db) {
+          db.collection("mrwhite_users").doc(currentUser.uid).set({
+            isOnline: false,
+            lastSeenMs: nowMs,
+            lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
         }
       }
+    });
+
+    function startGoogleUsersListener() {
+      if (unsubscribeGoogleUsers) {
+        unsubscribeGoogleUsers();
+        unsubscribeGoogleUsers = null;
+      }
+
+      if (isFirebaseConfigured && db) {
+        unsubscribeGoogleUsers = db.collection("mrwhite_users")
+          .where("isGoogle", "==", true)
+          .onSnapshot(snap => {
+            const list = [];
+            snap.forEach(doc => list.push(doc.data()));
+            googleUsersListCache = list;
+            renderGoogleUsersDrawer();
+          }, err => {
+            console.warn("Listener mrwhite_users:", err);
+            googleUsersListCache = getLocalGoogleUsersList();
+            renderGoogleUsersDrawer();
+          });
+      } else {
+        const syncLocal = () => {
+          googleUsersListCache = getLocalGoogleUsersList();
+          renderGoogleUsersDrawer();
+        };
+        window.addEventListener("storage", e => {
+          if (e.key === "mrwhite_google_users") syncLocal();
+        });
+        window.addEventListener("local-google-users-update", syncLocal);
+        syncLocal();
+        unsubscribeGoogleUsers = () => {
+          window.removeEventListener("local-google-users-update", syncLocal);
+        };
+      }
     }
 
-    async function saveUserNickname() {
-      if (!currentUser) return;
-      const input = document.getElementById("bubble-nickname-input");
-      const newNick = input.value.trim();
-      if (!newNick) {
-        input.focus();
+    function refreshGoogleUsersDirectory() {
+      if (!isFirebaseConfigured || !db) {
+        googleUsersListCache = getLocalGoogleUsersList();
+        renderGoogleUsersDrawer();
+        return;
+      }
+      db.collection("mrwhite_users")
+        .where("isGoogle", "==", true)
+        .get()
+        .then(snap => {
+          const list = [];
+          snap.forEach(doc => list.push(doc.data()));
+          googleUsersListCache = list;
+          renderGoogleUsersDrawer();
+        })
+        .catch(() => renderGoogleUsersDrawer());
+    }
+
+    function openInviteDrawer() {
+      if (!currentRoomData || currentRoomData.status !== "lobby") return;
+      document.getElementById("invite-drawer-room-code").textContent = currentRoomData.code;
+      document.getElementById("invite-drawer-backdrop").classList.remove("hidden");
+      const drawer = document.getElementById("invite-players-drawer");
+      drawer.classList.remove("invite-drawer-closed");
+      drawer.classList.add("invite-drawer-open");
+      renderGoogleUsersDrawer();
+    }
+
+    function closeInviteDrawer() {
+      document.getElementById("invite-drawer-backdrop").classList.add("hidden");
+      const drawer = document.getElementById("invite-players-drawer");
+      drawer.classList.remove("invite-drawer-open");
+      drawer.classList.add("invite-drawer-closed");
+    }
+
+    function showInviteDrawerFeedback(text, isSuccess = true) {
+      const el = document.getElementById("invite-feedback-banner");
+      if (!el) return;
+      el.textContent = text;
+      el.className = isSuccess
+        ? "rounded-xl px-3 py-2 text-xs font-bold border bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+        : "rounded-xl px-3 py-2 text-xs font-bold border bg-rose-500/15 border-rose-500/40 text-rose-300";
+      el.classList.remove("hidden");
+    }
+
+    function getCategoryLabel(catKey) {
+      const map = {
+        aleatorio: "🎲 Aleatório",
+        comidas: "🍕 Comidas e Bebidas",
+        lugares: "🏖️ Lugares",
+        objetos: "📱 Objetos",
+        animais: "🦁 Animais",
+        cultura: "🎬 Filmes e Jogos"
+      };
+      return map[catKey] || "🎲 Aleatório";
+    }
+
+    function renderGoogleUsersDrawer() {
+      const listEl = document.getElementById("google-users-list");
+      const onlineCountEl = document.getElementById("invite-drawer-online-count");
+      if (!listEl) return;
+
+      const others = (googleUsersListCache || [])
+        .filter(u => u && u.uid && (!currentUser || u.uid !== currentUser.uid))
+        .sort((a, b) => {
+          const aOn = isGoogleUserOnline(a) ? 1 : 0;
+          const bOn = isGoogleUserOnline(b) ? 1 : 0;
+          if (bOn !== aOn) return bOn - aOn;
+          return String(a.name || "").localeCompare(String(b.name || ""), "pt-BR");
+        });
+
+      const onlineCount = others.filter(u => isGoogleUserOnline(u)).length;
+      if (onlineCountEl) {
+        onlineCountEl.textContent = `${onlineCount} online · ${others.length} total`;
+      }
+
+      if (others.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-xl bg-zinc-900/70 border border-zinc-800 p-4 text-center space-y-1">
+            <p class="text-xs font-bold text-zinc-300">Nenhum outro jogador Google encontrado</p>
+            <p class="text-[11px] text-zinc-500">Quando outros jogadores entrarem com conta Google, eles aparecerão aqui.</p>
+          </div>
+        `;
         return;
       }
 
-      const saveBtn = document.getElementById("btn-save-nickname");
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.textContent = "Salvando...";
+      const roomPlayersUids = new Set((currentRoomData && currentRoomData.players ? currentRoomData.players : []).map(p => p.uid));
+      const roomCode = currentRoomData ? currentRoomData.code : "";
+
+      listEl.innerHTML = others.map(u => {
+        const online = isGoogleUserOnline(u);
+        const alreadyInRoom = roomPlayersUids.has(u.uid);
+        const feedbackKey = `${u.uid}_${roomCode}`;
+        const sentInfo = sentInvitesFeedback[feedbackKey];
+
+        const statusBadge = online
+          ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 rounded-full">
+               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online
+             </span>`
+          : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-zinc-400 bg-zinc-800 border border-zinc-700 px-2 py-0.5 rounded-full">
+               <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> Offline
+             </span>`;
+
+        let actionHtml = "";
+        if (alreadyInRoom) {
+          actionHtml = `<span class="text-[10px] font-extrabold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg flex-shrink-0">Na sala</span>`;
+        } else if (sentInfo && sentInfo.ok) {
+          actionHtml = `<span class="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1.5 rounded-lg flex-shrink-0">✓ Convidado</span>`;
+        } else {
+          actionHtml = `<button type="button" onclick="inviteGoogleUserToLobby('${u.uid}')"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition active:scale-[0.97] flex-shrink-0">
+            Convidar
+          </button>`;
+        }
+
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-zinc-900/90 border ${online ? "border-emerald-500/25" : "border-zinc-800/80"} p-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${u.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.uid}`}"
+                class="w-9 h-9 rounded-full bg-zinc-800 object-cover flex-shrink-0 border border-zinc-700">
+              <div class="min-w-0">
+                <span class="text-xs sm:text-sm font-bold text-white truncate block">${escapeHtml(u.name || "Jogador Google")}</span>
+                <div class="mt-0.5">${statusBadge}</div>
+              </div>
+            </div>
+            ${actionHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function inviteGoogleUserToLobby(targetUid) {
+      if (!currentUser || !currentRoomData || currentRoomData.status !== "lobby") return;
+      const targetUser = (googleUsersListCache || []).find(u => u.uid === targetUid);
+      if (!targetUser) return;
+
+      const settings = currentRoomData.settings || {};
+      const counts = normalizeRoleCounts(
+        currentRoomData.players.length,
+        settings.mrWhiteCount,
+        settings.undercoverCount
+      );
+
+      const inviteId = `${currentRoomData.code}_${currentUser.uid}_${targetUid}_${Date.now()}`;
+      const inviteDoc = {
+        id: inviteId,
+        fromUid: currentUser.uid,
+        fromName: currentUser.name,
+        fromPhoto: currentUser.photo,
+        toUid: targetUid,
+        toName: targetUser.name || "Jogador",
+        roomCode: currentRoomData.code,
+        categoryLabel: getCategoryLabel(settings.category),
+        playersCount: currentRoomData.players.length,
+        mrWhiteCount: counts.mrWhiteCount,
+        undercoverCount: counts.undercoverCount,
+        status: "pending",
+        createdAtMs: Date.now()
+      };
+
+      setLocalInviteDoc(inviteId, inviteDoc);
+
+      if (isFirebaseConfigured && db) {
+        try {
+          await db.collection("mrwhite_invites").doc(inviteId).set({
+            ...inviteDoc,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (e) {
+          showInviteDrawerFeedback("Erro ao enviar convite pelo Firestore: " + (e.message || e), false);
+          return;
+        }
       }
 
-      try {
-        await ProfileStore.saveCustomNickname(
-          currentUser.uid,
-          newNick,
-          currentUser.originalName || newNick
-        );
-        await applyUpdatedDisplayName(newNick);
-        syncProfileBubbleUI();
-        cancelEditingNickname();
+      sentInvitesFeedback[`${targetUid}_${currentRoomData.code}`] = { text: "Convite enviado!", ok: true };
+      showInviteDrawerFeedback(`Convite enviado para ${targetUser.name}!`, true);
+      renderGoogleUsersDrawer();
+    }
 
-        const feedback = document.getElementById("bubble-feedback-msg");
-        feedback.textContent = currentUser.isGoogle
-          ? "✓ Apelido salvo como padrão para sua conta Google!"
-          : "✓ Apelido atualizado com sucesso!";
-        feedback.classList.remove("hidden");
-        positionProfileBubble();
-      } finally {
-        if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = "Salvar Padrão";
+    function startIncomingInvitesListener() {
+      if (unsubscribeIncomingInvites) {
+        unsubscribeIncomingInvites();
+        unsubscribeIncomingInvites = null;
+      }
+      if (!currentUser) return;
+
+      const handlePendingList = (pendingList) => {
+        const sorted = [...pendingList].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        const topInvite = sorted[0] || null;
+        activePendingInvite = topInvite;
+        renderIncomingInviteModal();
+
+        if (topInvite && lastAlertedInviteId !== topInvite.id) {
+          lastAlertedInviteId = topInvite.id;
+          SoundManager.playNotifyInvite();
         }
+      };
+
+      if (isFirebaseConfigured && db) {
+        unsubscribeIncomingInvites = db.collection("mrwhite_invites")
+          .where("toUid", "==", currentUser.uid)
+          .where("status", "==", "pending")
+          .onSnapshot(snap => {
+            const list = [];
+            snap.forEach(doc => list.push(doc.data()));
+            handlePendingList(list);
+          }, err => {
+            console.warn("Listener mrwhite_invites:", err);
+            handlePendingList(getLocalInvitesForTarget(currentUser.uid));
+          });
+      } else {
+        const syncLocal = () => handlePendingList(getLocalInvitesForTarget(currentUser.uid));
+        window.addEventListener("storage", e => {
+          if (e.key === "mrwhite_invites_store") syncLocal();
+        });
+        window.addEventListener("local-invites-update", syncLocal);
+        syncLocal();
+        unsubscribeIncomingInvites = () => {
+          window.removeEventListener("local-invites-update", syncLocal);
+        };
       }
     }
 
-    async function restoreDefaultAccountName() {
-      if (!currentUser || !currentUser.originalName) return;
-      await ProfileStore.saveCustomNickname(currentUser.uid, "", currentUser.originalName);
-      await applyUpdatedDisplayName(currentUser.originalName);
-      syncProfileBubbleUI();
-      cancelEditingNickname();
+    function renderIncomingInviteModal() {
+      const modal = document.getElementById("incoming-invite-modal");
+      if (!modal) return;
 
-      const feedback = document.getElementById("bubble-feedback-msg");
-      feedback.textContent = "✓ Nome original da conta Google restaurado!";
-      feedback.classList.remove("hidden");
-      positionProfileBubble();
+      if (!activePendingInvite || !currentUser) {
+        modal.classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("invite-from-avatar").src =
+        activePendingInvite.fromPhoto || `https://api.dicebear.com/7.x/avataaars/svg?seed=${activePendingInvite.fromUid}`;
+      document.getElementById("invite-from-name").textContent = activePendingInvite.fromName || "Jogador";
+      document.getElementById("invite-room-code").textContent = activePendingInvite.roomCode || "----";
+      document.getElementById("invite-room-category").textContent = activePendingInvite.categoryLabel || "🎲 Aleatório";
+      document.getElementById("invite-room-players").textContent = `${activePendingInvite.playersCount || 1} na sala`;
+      document.getElementById("invite-room-roles").textContent =
+        `Mr. White: ${activePendingInvite.mrWhiteCount ?? 1} · Undercover: ${activePendingInvite.undercoverCount ?? 0}`;
+      document.getElementById("invite-action-error").classList.add("hidden");
+
+      modal.classList.remove("hidden");
+    }
+
+    async function respondToInvite(decision) {
+      const invite = activePendingInvite;
+      if (!invite || !currentUser) return;
+
+      const errEl = document.getElementById("invite-action-error");
+      errEl.classList.add("hidden");
+
+      if (decision === "declined") {
+        const updated = { ...invite, status: "declined", respondedAtMs: Date.now() };
+        setLocalInviteDoc(invite.id, updated);
+        if (isFirebaseConfigured && db) {
+          try {
+            await db.collection("mrwhite_invites").doc(invite.id).update({
+              status: "declined",
+              respondedAtMs: Date.now()
+            });
+          } catch (e) {}
+        }
+        activePendingInvite = null;
+        renderIncomingInviteModal();
+        return;
+      }
+
+      // Aceitar convite e entrar no lobby da sala
+      const code = String(invite.roomCode || "").trim().toUpperCase();
+      const room = await Store.getRoom(code);
+      if (!room) {
+        errEl.textContent = "A sala não existe mais ou foi encerrada.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (room.status !== "lobby") {
+        errEl.textContent = "A partida já começou e o lobby está fechado.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const updatedAccepted = { ...invite, status: "accepted", respondedAtMs: Date.now() };
+      setLocalInviteDoc(invite.id, updatedAccepted);
+      if (isFirebaseConfigured && db) {
+        try {
+          await db.collection("mrwhite_invites").doc(invite.id).update({
+            status: "accepted",
+            respondedAtMs: Date.now()
+          });
+        } catch (e) {}
+      }
+
+      activePendingInvite = null;
+      renderIncomingInviteModal();
+      closeInviteDrawer();
+
+      if (currentRoomCode && currentRoomCode !== code && unsubscribeRoom) {
+        unsubscribeRoom();
+      }
+
+      const alreadyIn = room.players.some(p => p.uid === currentUser.uid);
+      if (!alreadyIn) {
+        room.players.push({
+          uid: currentUser.uid,
+          name: currentUser.name,
+          photo: currentUser.photo,
+          role: null,
+          word: null,
+          alive: true,
+          isBot: false,
+          score: 0,
+          lastMatchPoints: 0
+        });
+        await Store.updateRoom(code, { players: room.players });
+      }
+      enterRoom(code);
     }
 
     // =========================================================
@@ -1376,7 +1687,6 @@
         return;
       }
 
-      closeProfileBubble();
       selectedDossierUid = uid;
       if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
         lastDossierAnchorRect = anchorEl.getBoundingClientRect();
@@ -1437,9 +1747,6 @@
       const pop = document.getElementById("player-dossier-popover");
       if (pop && !pop.classList.contains("hidden")) {
         positionPlayerDossierPopover(lastDossierAnchorRect);
-      }
-      if (profileBubbleOpen) {
-        positionProfileBubble();
       }
     });
 
@@ -1832,9 +2139,6 @@
 
     function setRightDrawerState(open) {
       rightDrawerOpen = Boolean(open);
-      if (rightDrawerOpen) {
-        closeProfileBubble();
-      }
       const drawer = document.getElementById("right-floating-drawer");
       const chevron = document.getElementById("drawer-chevron");
       if (drawer) drawer.classList.toggle("hidden", !rightDrawerOpen);
@@ -1858,13 +2162,6 @@
     }
 
     document.addEventListener("click", (event) => {
-      if (profileBubbleOpen) {
-        const bubble = document.getElementById("profile-speech-bubble");
-        const trigger = document.getElementById("user-profile-trigger");
-        if (bubble && !bubble.contains(event.target) && (!trigger || !trigger.contains(event.target))) {
-          closeProfileBubble();
-        }
-      }
       if (rightDrawerOpen) {
         const hud = document.getElementById("right-floating-hud");
         if (hud && !hud.contains(event.target)) {
@@ -1884,7 +2181,7 @@
       if (event.key === "Escape") {
         hideFullscreenOverlay();
         closePlayerDossier();
-        closeProfileBubble();
+        closeInviteDrawer();
         if (rightDrawerOpen) closeRightDrawer();
       }
     });
@@ -2082,14 +2379,11 @@
         try {
           auth.onAuthStateChanged(async user => {
             if (user) {
-              const googleOriginalName = user.displayName || (user.email ? user.email.split("@")[0] : "Jogador");
-              const savedNickname = await ProfileStore.getCustomNickname(user.uid);
               await setLoggedUser({
                 uid: user.uid,
-                name: savedNickname || googleOriginalName,
-                originalName: googleOriginalName,
-                isGoogle: true,
-                photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`
+                name: user.displayName || (user.email ? user.email.split("@")[0] : "Jogador"),
+                photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`,
+                isGoogle: true
               });
             } else {
               document.getElementById("btn-google-login").classList.remove("hidden");
@@ -2140,21 +2434,27 @@
       const userObj = {
         uid,
         name,
-        originalName: name,
-        isGoogle: false,
-        photo: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`
+        photo: `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`,
+        isGoogle: false
       };
       safeSessionSet("mrwhite_guest_user", JSON.stringify(userObj));
       await setLoggedUser(userObj);
     }
 
     async function setLoggedUser(userObj) {
-      currentUser = userObj;
+      currentUser = { ...userObj, isGoogle: Boolean(userObj.isGoogle) };
       document.getElementById("btn-google-login").classList.add("hidden");
       document.getElementById("user-pill").classList.remove("hidden");
-      document.getElementById("user-name").textContent = userObj.name;
-      document.getElementById("user-avatar").src = userObj.photo;
-      syncProfileBubbleUI();
+      document.getElementById("user-name").textContent = currentUser.name;
+      document.getElementById("user-avatar").src = currentUser.photo;
+
+      if (currentUser.isGoogle) {
+        startGooglePresenceLoop();
+        startGoogleUsersListener();
+      } else {
+        stopGooglePresenceLoop();
+      }
+      startIncomingInvitesListener();
 
       const urlRoom = safeGetUrlRoom();
       if (urlRoom && !currentRoomCode) {
@@ -2165,7 +2465,23 @@
     }
 
     async function logout() {
-      closeProfileBubble();
+      if (currentUser && currentUser.isGoogle) {
+        await writeGooglePresence(false);
+      }
+      stopGooglePresenceLoop();
+      if (unsubscribeGoogleUsers) {
+        unsubscribeGoogleUsers();
+        unsubscribeGoogleUsers = null;
+      }
+      if (unsubscribeIncomingInvites) {
+        unsubscribeIncomingInvites();
+        unsubscribeIncomingInvites = null;
+      }
+      activePendingInvite = null;
+      lastAlertedInviteId = null;
+      renderIncomingInviteModal();
+      closeInviteDrawer();
+
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
@@ -2197,6 +2513,9 @@
       });
       const target = document.getElementById(screenId);
       if (target) target.classList.remove("hidden");
+      if (screenId !== "screen-lobby") {
+        closeInviteDrawer();
+      }
       if (screenId !== "screen-game") {
         closeRightDrawer();
         closePlayerDossier();
@@ -2288,8 +2607,8 @@
         return;
       }
 
-      const existingIdx = room.players.findIndex(p => p.uid === currentUser.uid);
-      if (existingIdx === -1) {
+      const alreadyIn = room.players.some(p => p.uid === currentUser.uid);
+      if (!alreadyIn) {
         if (room.status !== "lobby") {
           errEl.textContent = "Esta partida já está em andamento.";
           errEl.classList.remove("hidden");
@@ -2307,9 +2626,6 @@
           score: 0,
           lastMatchPoints: 0
         });
-        await Store.updateRoom(code, { players: room.players });
-      } else if (room.players[existingIdx].name !== currentUser.name) {
-        room.players[existingIdx].name = currentUser.name;
         await Store.updateRoom(code, { players: room.players });
       }
 
@@ -2335,7 +2651,7 @@
 
     async function leaveRoom() {
       clearTimeout(botTimer);
-      closeProfileBubble();
+      closeInviteDrawer();
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
@@ -2443,6 +2759,8 @@
       const room = currentRoomData;
       if (!room || room.hostId !== currentUser.uid || room.players.length < 3) return;
 
+      closeInviteDrawer();
+
       const settings = room.settings || { category: "aleatorio", mrWhiteCount: 1, undercoverCount: 0, revealRoles: true };
 
       let pool = [];
@@ -2492,7 +2810,6 @@
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
-      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       await Store.updateRoom(currentRoomCode, {
@@ -2824,7 +3141,6 @@
 
     async function resetToLobby() {
       if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
-      closeProfileBubble();
       closeRightDrawer();
       closePlayerDossier();
       hideFullscreenOverlay();
@@ -3199,7 +3515,9 @@
         SoundManager.setBgmMode("lobby");
         showScreen("screen-lobby");
         document.getElementById("lobby-room-code").textContent = room.code;
+        document.getElementById("invite-drawer-room-code").textContent = room.code;
         document.getElementById("lobby-player-count").textContent = room.players.length;
+        renderGoogleUsersDrawer();
 
         const counts = normalizeRoleCounts(
           room.players.length,
