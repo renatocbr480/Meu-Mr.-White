@@ -132,6 +132,20 @@
       70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
     }
+
+    .btn-play-again {
+      background: linear-gradient(110deg, #b8860b, #ffd700, #fff3b0, #ffb700, #b8860b);
+      background-size: 220% 100%;
+      color: #3a2a00;
+      animation: playAgainShine 2.6s ease-in-out infinite;
+    }
+    .btn-play-again:hover { filter: brightness(1.07); }
+    .btn-play-again:active { transform: scale(0.985); }
+    @keyframes playAgainShine {
+      0% { background-position: 0% 50%; box-shadow: 0 0 14px rgba(255, 200, 40, 0.45), 0 0 34px rgba(255, 170, 0, 0.22); }
+      50% { background-position: 100% 50%; box-shadow: 0 0 24px rgba(255, 215, 0, 0.85), 0 0 52px rgba(255, 180, 0, 0.4); }
+      100% { background-position: 0% 50%; box-shadow: 0 0 14px rgba(255, 200, 40, 0.45), 0 0 34px rgba(255, 170, 0, 0.22); }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
@@ -1095,8 +1109,8 @@
       </div>
 
       <div id="gameover-host-actions" class="hidden pt-2">
-        <button onclick="resetToLobby()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
-          Jogar Novamente (Somar Pontos & Voltar ao Lobby)
+        <button onclick="resetToLobby()" class="btn-play-again w-full font-extrabold tracking-widest py-3.5 rounded-xl transition">
+          JOGAR NOVAMENTE
         </button>
       </div>
       <p id="gameover-waiting-msg" class="text-xs text-zinc-400 hidden">
