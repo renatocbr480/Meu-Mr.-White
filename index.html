@@ -293,6 +293,42 @@
     </div>
   </div>
 
+  <!-- TELA FLUTUANTE GRANDE: SUA VEZ DE DIGITAR A DICA -->
+  <div id="clue-turn-overlay" class="fixed inset-0 z-[60] hidden items-center justify-center p-5 backdrop-blur-md bg-zinc-950/80">
+    <div class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-indigo-950 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl shadow-amber-500/20 space-y-5">
+      <div class="text-6xl">💬</div>
+      <div class="space-y-1.5">
+        <span class="inline-block text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-amber-400 text-zinc-950">Atenção • É a sua vez</span>
+        <h2 class="text-3xl font-black tracking-tight text-white">Digite sua dica!</h2>
+        <p id="clue-overlay-secret" class="text-sm text-zinc-300"></p>
+      </div>
+      <input id="clue-overlay-input" type="text" placeholder="Ex: Gelado, Redondo, Praia..." maxlength="28"
+        onkeydown="if(event.key==='Enter') submitClueFromOverlay()"
+        class="w-full bg-zinc-950 border-2 border-amber-400 focus:border-indigo-400 rounded-2xl px-4 py-4 text-lg text-center text-white outline-none">
+      <button onclick="submitClueFromOverlay()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold py-4 px-5 rounded-2xl text-base shadow-lg transition active:scale-[0.98]">
+        Confirmar dica ✓
+      </button>
+      <button onclick="dismissClueTurnOverlay()" class="text-xs font-semibold text-zinc-400 hover:text-white transition">
+        Minimizar e ver a rodada
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTAGEM REGRESSIVA APÓS A ÚLTIMA DICA -->
+  <div id="clue-countdown-overlay" class="fixed inset-0 z-[55] hidden items-center justify-center p-5 bg-zinc-950/70 backdrop-blur-sm pointer-events-none">
+    <div class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-indigo-400 bg-gradient-to-b from-indigo-950/95 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl space-y-4">
+      <span class="inline-block text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/50">Última dica da rodada</span>
+      <p id="clue-countdown-text" class="text-lg font-extrabold text-white leading-snug"></p>
+      <div id="clue-countdown-number" class="text-7xl font-black text-amber-300 leading-none">5</div>
+      <p class="text-sm font-semibold text-zinc-300">A votação começa em seguida…</p>
+    </div>
+  </div>
+
+  <!-- NOTIFICAÇÃO DISCRETA: DICA CONFIRMADA -->
+  <div id="clue-toast" class="fixed left-1/2 -translate-x-1/2 bottom-6 z-[70] hidden max-w-[92vw] rounded-full bg-zinc-900/95 border border-emerald-400/50 shadow-2xl px-4 py-2.5">
+    <p id="clue-toast-text" class="text-xs font-bold text-zinc-100 truncate"></p>
+  </div>
+
   <!-- Container Principal -->
   <div id="app" class="w-full max-w-md mx-auto space-y-4">
     
@@ -320,6 +356,7 @@
         <div id="user-pill" class="hidden flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full pl-2 pr-3 py-1">
           <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full bg-zinc-700 object-cover">
           <span id="user-name" class="text-xs font-medium text-zinc-200 max-w-[90px] truncate">Jogador</span>
+          <button onclick="changeNickname()" title="Mudar apelido" class="text-zinc-400 hover:text-indigo-300 text-xs font-semibold">✎</button>
           <button onclick="logout()" title="Sair da conta" class="text-zinc-400 hover:text-rose-400 ml-1 text-xs font-semibold">Sair</button>
         </div>
       </div>
@@ -702,7 +739,10 @@
           </span>
           <span id="game-phase-label" class="text-xs font-semibold text-zinc-200">Rodada em Andamento</span>
         </div>
-        <button onclick="leaveRoom()" class="text-xs text-zinc-500 hover:text-rose-400 font-medium">Sair</button>
+        <div class="flex items-center gap-3">
+          <button id="btn-restart-game" onclick="confirmRestartGame()" class="hidden text-xs text-zinc-400 hover:text-amber-300 font-semibold">↺ Reiniciar</button>
+          <button onclick="leaveRoom()" class="text-xs text-zinc-500 hover:text-rose-400 font-medium">Sair</button>
+        </div>
       </div>
 
       <!-- CARTÃO EM DESTAQUE NO TOPO: PALAVRA / PAPEL DO JOGADOR + BOTÃO PARA ESCONDER -->
@@ -785,6 +825,24 @@
             </button>
           </div>
         </div>
+
+        <div id="pending-clue-box" class="hidden space-y-2 pt-1 border-t border-zinc-800/80">
+          <label class="text-xs text-zinc-300 font-semibold block">
+            Deixe sua dica pronta — ela é enviada sozinha quando chegar sua vez:
+          </label>
+          <div id="pending-clue-form" class="flex gap-2">
+            <input id="pending-clue-input" type="text" placeholder="Sua dica prévia..." maxlength="28"
+              onkeydown="if(event.key==='Enter') savePendingClue()"
+              class="flex-1 bg-zinc-950 border border-zinc-700 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <button onclick="savePendingClue()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold px-4 py-2.5 rounded-xl text-sm transition">
+              Deixar pronta
+            </button>
+          </div>
+          <div id="pending-clue-saved" class="hidden items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/35 rounded-xl px-3 py-2.5">
+            <span class="text-xs font-bold text-emerald-300 truncate">✓ Dica pronta: <span id="pending-clue-saved-text"></span></span>
+            <button onclick="cancelPendingClue()" class="text-[11px] font-bold text-zinc-300 hover:text-rose-300 flex-shrink-0">Cancelar</button>
+          </div>
+        </div>
       </div>
 
       <!-- AVISO DE ESPECTADOR -->
@@ -813,6 +871,8 @@
         <p id="spotlight-helper-text" class="text-[11px] text-zinc-400">
           Toque no nome de um jogador para ver o histórico de dicas e votos dele.
         </p>
+
+        <div id="turn-order-row" class="hidden flex items-center gap-1.5 overflow-x-auto pb-1"></div>
 
         <div id="spotlight-players-grid" class="space-y-2"></div>
 
@@ -1945,6 +2005,15 @@
     let lastStageOverlayKey = null;
     let lastEliminationOverlayKey = null;
     let lastMyTurnAlertKey = null;
+    let pendingClue = null; // { roomCode, round, text } — dica prévia só neste aparelho
+    let dismissedClueTurnKey = null;
+    let autoSubmittingPendingKey = null;
+    let lastSeenClueRoomCode = null;
+    let lastSeenClueKeys = new Set();
+    let clueToastTimer = null;
+    let clueCountdownTimer = null;
+    let clueCountdownInterval = null;
+    let clueCountdownKey = null;
 
     function showFullscreenStageOverlay({
       badgeText = "Nova Etapa",
@@ -2443,6 +2512,10 @@
 
     async function setLoggedUser(userObj) {
       currentUser = { ...userObj, isGoogle: Boolean(userObj.isGoogle) };
+      try {
+        const savedNickname = localStorage.getItem("mrwhite_nickname_" + currentUser.uid);
+        if (savedNickname && savedNickname.trim()) currentUser.name = savedNickname.trim();
+      } catch (e) {}
       document.getElementById("btn-google-login").classList.add("hidden");
       document.getElementById("user-pill").classList.remove("hidden");
       document.getElementById("user-name").textContent = currentUser.name;
@@ -2461,6 +2534,32 @@
         await joinRoomByCode(urlRoom);
       } else {
         showScreen("screen-home");
+      }
+    }
+
+    async function changeNickname() {
+      if (!currentUser) return;
+      const typed = prompt("Qual apelido você quer usar no jogo?", currentUser.name);
+      if (typed === null) return;
+      const nickname = typed.trim().slice(0, 24);
+      if (nickname.length < 2) {
+        alert("Use um apelido com pelo menos 2 caracteres.");
+        return;
+      }
+      currentUser.name = nickname;
+      try { localStorage.setItem("mrwhite_nickname_" + currentUser.uid, nickname); } catch (e) {}
+      document.getElementById("user-name").textContent = nickname;
+      if (!currentUser.isGoogle) {
+        safeSessionSet("mrwhite_guest_user", JSON.stringify(currentUser));
+      } else {
+        writeGooglePresence(true);
+      }
+      if (currentRoomCode) {
+        const room = await Store.getRoom(currentRoomCode);
+        if (room && room.players.some(p => p.uid === currentUser.uid)) {
+          const players = room.players.map(p => p.uid === currentUser.uid ? { ...p, name: nickname } : p);
+          await Store.updateRoom(currentRoomCode, { players });
+        }
       }
     }
 
@@ -2529,6 +2628,60 @@
       return code;
     }
 
+    // Aleatoriedade de verdade (Fisher-Yates com crypto), sem o viés de sort(() => Math.random() - 0.5)
+    function secureRandomInt(maxExclusive) {
+      if (maxExclusive <= 1) return 0;
+      try {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+        let value;
+        do {
+          window.crypto.getRandomValues(arr);
+          value = arr[0];
+        } while (value >= limit);
+        return value % maxExclusive;
+      } catch (e) {
+        return Math.floor(Math.random() * maxExclusive);
+      }
+    }
+
+    function shuffledCopy(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = secureRandomInt(i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Ordem das dicas embaralhada a cada rodada. O Mr. White não abre a rodada
+    // (ele não tem palavra), mas troca de lugar com alguém aleatório em vez de ir pro fim.
+    function shuffledTurnOrder(players) {
+      const order = shuffledCopy(players.map(p => p.uid));
+      const first = players.find(p => p.uid === order[0]);
+      if (first && first.role === "mr_white" && order.length > 1) {
+        const candidates = order
+          .map((uid, idx) => ({ uid, idx }))
+          .filter(({ uid, idx }) => idx > 0 && players.find(p => p.uid === uid)?.role !== "mr_white");
+        if (candidates.length > 0) {
+          const swapIdx = candidates[secureRandomInt(candidates.length)].idx;
+          [order[0], order[swapIdx]] = [order[swapIdx], order[0]];
+        }
+      }
+      return order;
+    }
+
+    // Jogadores vivos na ordem da fileira da rodada (turnOrder); quem não estiver nela vai pro fim.
+    function orderedAlivePlayers(room) {
+      const alive = room.players.filter(p => p.alive);
+      const orderIndex = new Map((room.turnOrder || []).map((uid, idx) => [uid, idx]));
+      return [...alive].sort((a, b) => {
+        const ia = orderIndex.has(a.uid) ? orderIndex.get(a.uid) : Number.MAX_SAFE_INTEGER;
+        const ib = orderIndex.has(b.uid) ? orderIndex.get(b.uid) : Number.MAX_SAFE_INTEGER;
+        return ia - ib;
+      });
+    }
+
     function normalizeRoleCounts(playerCount, rawMrWhite, rawUndercover) {
       const totalPlayers = Math.max(3, playerCount || 3);
       let mrWhiteCount = Math.max(1, Math.min(Number(rawMrWhite) || 1, totalPlayers - 1));
@@ -2571,6 +2724,10 @@
         voteHistory: [],
         roundHistory: [],
         latestVoteAlert: null,
+        clueCountdownEndsAt: null,
+        lastClueUid: null,
+        lastClueName: null,
+        lastClueText: null,
         scoreAwardedForGame: false,
         winnerTeam: null,
         winReason: "",
@@ -2651,6 +2808,9 @@
 
     async function leaveRoom() {
       clearTimeout(botTimer);
+      pendingClue = null;
+      hideClueTurnOverlay();
+      hideClueCountdown();
       closeInviteDrawer();
       closeRightDrawer();
       closePlayerDossier();
@@ -2769,8 +2929,8 @@
       } else {
         pool = WORD_BANK[settings.category] || WORD_BANK.comidas;
       }
-      const pair = pool[Math.floor(Math.random() * pool.length)];
-      const flip = Math.random() < 0.5;
+      const pair = pool[secureRandomInt(pool.length)];
+      const flip = secureRandomInt(2) === 0;
       const civilWord = flip ? pair[0] : pair[1];
       const undercoverWord = flip ? pair[1] : pair[0];
 
@@ -2780,7 +2940,7 @@
         settings.undercoverCount
       );
 
-      const shuffledIndices = room.players.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const shuffledIndices = shuffledCopy(room.players.map((_, i) => i));
       const mrWhiteSet = new Set(shuffledIndices.slice(0, counts.mrWhiteCount));
       const undercoverSet = new Set(shuffledIndices.slice(counts.mrWhiteCount, counts.mrWhiteCount + counts.undercoverCount));
 
@@ -2800,10 +2960,7 @@
         }
       });
 
-      let turnOrder = updatedPlayers.map(p => p.uid).sort(() => Math.random() - 0.5);
-      if (updatedPlayers.find(p => p.uid === turnOrder[0])?.role === "mr_white") {
-        turnOrder.push(turnOrder.shift());
-      }
+      const turnOrder = shuffledTurnOrder(updatedPlayers);
 
       secretRevealed = true;
       acknowledgedMatchRoleKey = null;
@@ -2812,9 +2969,15 @@
       lastEliminationOverlayKey = null;
       closeRightDrawer();
       closePlayerDossier();
+      pendingClue = null;
+      dismissedClueTurnKey = null;
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
         guessingMrWhiteUid: null,
+        clueCountdownEndsAt: null,
+        lastClueUid: null,
+        lastClueName: null,
+        lastClueText: null,
         players: updatedPlayers,
         round: 1,
         turnOrder,
@@ -2832,10 +2995,144 @@
       });
     }
 
-    async function submitClue() {
-      if (roleRevealCurrentlyOpen) return;
+    function savePendingClue() {
       const room = currentRoomData;
       if (!room || room.status !== "clues") return;
+      const input = document.getElementById("pending-clue-input");
+      const text = input.value.trim();
+      if (!text) return;
+      pendingClue = { roomCode: room.code, round: room.round, text };
+      input.value = "";
+      renderRoomState(room);
+    }
+
+    function cancelPendingClue() {
+      pendingClue = null;
+      if (currentRoomData) renderRoomState(currentRoomData);
+    }
+
+    function dismissClueTurnOverlay() {
+      const room = currentRoomData;
+      if (room) dismissedClueTurnKey = `${room.code}_${room.round}_${room.currentTurnIndex}`;
+      hideClueTurnOverlay();
+    }
+
+    function hideClueTurnOverlay() {
+      const overlay = document.getElementById("clue-turn-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    }
+
+    function renderClueTurnOverlay(room, isMyTurn) {
+      const overlay = document.getElementById("clue-turn-overlay");
+      const turnKey = `${room.code}_${room.round}_${room.currentTurnIndex}`;
+      const shouldShow = isMyTurn && !roleRevealCurrentlyOpen && !room.clueCountdownEndsAt
+        && dismissedClueTurnKey !== turnKey
+        && autoSubmittingPendingKey !== turnKey
+        && !(pendingClue && pendingClue.roomCode === room.code && pendingClue.round === room.round);
+      if (!shouldShow) {
+        hideClueTurnOverlay();
+        return;
+      }
+      if (overlay.classList.contains("hidden")) {
+        const me = room.players.find(p => p.uid === currentUser.uid);
+        document.getElementById("clue-overlay-secret").textContent = me && me.role === "mr_white"
+          ? "Você é o Mr. White e não tem palavra — blefe com confiança!"
+          : `Sua palavra secreta é: ${me && me.word ? me.word : "---"}`;
+        const overlayInput = document.getElementById("clue-overlay-input");
+        overlayInput.value = document.getElementById("clue-input").value || "";
+        overlay.classList.remove("hidden");
+        overlay.classList.add("flex");
+        setTimeout(() => overlayInput.focus(), 60);
+      }
+    }
+
+    async function submitClueFromOverlay() {
+      const text = document.getElementById("clue-overlay-input").value.trim();
+      if (!text) return;
+      hideClueTurnOverlay();
+      await submitClue(text);
+    }
+
+    function showClueToast(message) {
+      const toast = document.getElementById("clue-toast");
+      document.getElementById("clue-toast-text").textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(clueToastTimer);
+      clueToastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    function checkNewClueToasts(room) {
+      const clues = room.clues || [];
+      if (lastSeenClueRoomCode !== room.code) {
+        lastSeenClueRoomCode = room.code;
+        lastSeenClueKeys = new Set(clues.map(c => `${c.round}_${c.uid}_${c.text}`));
+        return;
+      }
+      const fresh = clues.filter(c => !lastSeenClueKeys.has(`${c.round}_${c.uid}_${c.text}`));
+      fresh.forEach(c => lastSeenClueKeys.add(`${c.round}_${c.uid}_${c.text}`));
+      if (fresh.length > 0) {
+        const latest = fresh[fresh.length - 1];
+        showClueToast(`💬 ${latest.name} confirmou a dica: "${latest.text}"`);
+      }
+    }
+
+    function hideClueCountdown() {
+      const overlay = document.getElementById("clue-countdown-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+      clearInterval(clueCountdownInterval);
+      clueCountdownInterval = null;
+    }
+
+    function renderClueCountdown(room) {
+      const endsAt = room.status === "clues" ? room.clueCountdownEndsAt : null;
+      if (!endsAt) {
+        if (clueCountdownKey !== null) {
+          clueCountdownKey = null;
+          clearTimeout(clueCountdownTimer);
+          hideClueCountdown();
+        }
+        return;
+      }
+      const key = `${room.code}_${room.round}_${endsAt}`;
+      const overlay = document.getElementById("clue-countdown-overlay");
+      const numberEl = document.getElementById("clue-countdown-number");
+      document.getElementById("clue-countdown-text").textContent =
+        `${room.lastClueName || "Último jogador"} deu a dica: "${room.lastClueText || ""}"`;
+      const tick = () => {
+        const remaining = Math.ceil((endsAt - Date.now()) / 1000);
+        numberEl.textContent = Math.max(0, remaining);
+      };
+      tick();
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      if (clueCountdownKey !== key) {
+        clueCountdownKey = key;
+        clearInterval(clueCountdownInterval);
+        clueCountdownInterval = setInterval(tick, 200);
+        clearTimeout(clueCountdownTimer);
+        clueCountdownTimer = setTimeout(tryAdvanceToVoting, Math.max(0, endsAt - Date.now()) + 150);
+      }
+    }
+
+    async function tryAdvanceToVoting() {
+      if (!currentRoomCode) return;
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || room.status !== "clues" || !room.clueCountdownEndsAt) return;
+      if (Date.now() < room.clueCountdownEndsAt) return;
+      closePlayerDossier();
+      await Store.updateRoom(currentRoomCode, {
+        status: "voting",
+        votes: {},
+        clueCountdownEndsAt: null
+      });
+    }
+
+    async function submitClue(textOverride) {
+      if (roleRevealCurrentlyOpen) return;
+      const room = currentRoomData;
+      if (!room || room.status !== "clues" || room.clueCountdownEndsAt) return;
       const me = room.players.find(p => p.uid === currentUser.uid);
       if (!me || !me.alive) return;
 
@@ -2843,10 +3140,15 @@
       if (activeUid !== currentUser.uid) return;
 
       const input = document.getElementById("clue-input");
-      const text = input.value.trim();
+      const text = (typeof textOverride === "string" ? textOverride : input.value).trim();
       if (!text) return;
 
       input.value = "";
+      document.getElementById("clue-overlay-input").value = "";
+      hideClueTurnOverlay();
+      if (pendingClue && pendingClue.roomCode === room.code && pendingClue.round === room.round) {
+        pendingClue = null;
+      }
       await registerClueForPlayer(currentUser.uid, text);
     }
 
@@ -2855,6 +3157,9 @@
       if (!room || room.status !== "clues") return;
       const player = room.players.find(p => p.uid === uid);
       if (!player || !player.alive) return;
+      if (room.clueCountdownEndsAt) return;
+      if (room.turnOrder[room.currentTurnIndex] !== uid) return;
+      if ((room.clues || []).some(c => c.round === room.round && c.uid === uid)) return;
 
       const newClues = [
         ...room.clues,
@@ -2877,7 +3182,11 @@
         closePlayerDossier();
         await Store.updateRoom(currentRoomCode, {
           clues: newClues,
-          status: "voting",
+          currentTurnIndex: nextIndex,
+          clueCountdownEndsAt: Date.now() + 5000,
+          lastClueUid: player.uid,
+          lastClueName: player.name,
+          lastClueText: text,
           votes: {}
         });
       } else {
@@ -2985,9 +3294,10 @@
         };
 
         const nextRound = room.round + 1;
-        const nextTurnOrder = room.players.filter(p => p.alive).map(p => p.uid);
+        const nextTurnOrder = shuffledTurnOrder(room.players.filter(p => p.alive));
         await Store.updateRoom(currentRoomCode, {
           status: "clues",
+          clueCountdownEndsAt: null,
           round: nextRound,
           turnOrder: nextTurnOrder,
           currentTurnIndex: 0,
@@ -3133,7 +3443,7 @@
         return;
       }
 
-      const nextTurnOrder = alive.map(p => p.uid);
+      const nextTurnOrder = shuffledTurnOrder(alive);
       await Store.updateRoom(currentRoomCode, {
         players,
         voteHistory,
@@ -3141,11 +3451,19 @@
         latestVoteAlert,
         status: "clues",
         guessingMrWhiteUid: null,
+        clueCountdownEndsAt: null,
         round: currentRound + 1,
         turnOrder: nextTurnOrder,
         currentTurnIndex: 0,
         votes: {}
       });
+    }
+
+    async function confirmRestartGame() {
+      if (!currentRoomData || currentRoomData.hostId !== currentUser.uid) return;
+      const ok = confirm("Reiniciar a partida e voltar todo mundo para o lobby? Os pontos acumulados são mantidos e dá para chamar mais pessoas.");
+      if (!ok) return;
+      await resetToLobby();
     }
 
     async function resetToLobby() {
@@ -3159,6 +3477,10 @@
       lastDismissedVotingKey = null;
       lastStageOverlayKey = null;
       lastEliminationOverlayKey = null;
+      pendingClue = null;
+      dismissedClueTurnKey = null;
+      hideClueTurnOverlay();
+      hideClueCountdown();
       const resetPlayers = currentRoomData.players.map(p => ({
         ...p,
         role: null,
@@ -3170,6 +3492,10 @@
       await Store.updateRoom(currentRoomCode, {
         status: "lobby",
         guessingMrWhiteUid: null,
+        clueCountdownEndsAt: null,
+        lastClueUid: null,
+        lastClueName: null,
+        lastClueText: null,
         players: resetPlayers,
         round: 1,
         turnOrder: [],
@@ -3190,7 +3516,7 @@
       if (room.hostId !== currentUser.uid) return;
       if (roleRevealCurrentlyOpen && room.round === 1) return;
 
-      if (room.status === "clues") {
+      if (room.status === "clues" && !room.clueCountdownEndsAt) {
         const activeUid = room.turnOrder[room.currentTurnIndex];
         const activePlayer = room.players.find(p => p.uid === activeUid);
         if (activePlayer && activePlayer.isBot && activePlayer.alive) {
@@ -3342,7 +3668,7 @@
 
       if (room.status === "clues") {
         votesProgressBadge.classList.add("hidden");
-        stepBadge.textContent = "1. Palpites";
+        stepBadge.textContent = room.clueCountdownEndsAt ? "Votação em 5s…" : "1. Palpites";
         stepBadge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
         helperEl.textContent = "Clique em cima do nome de qualquer jogador para ver o histórico de dicas e votos dele.";
       } else if (room.status === "voting") {
@@ -3383,7 +3709,28 @@
         }
       });
 
-      gridEl.innerHTML = alivePlayers.map(p => {
+      const orderedPlayers = orderedAlivePlayers(room);
+      const queueEl = document.getElementById("turn-order-row");
+      if (room.status === "clues" || room.status === "voting") {
+        queueEl.classList.remove("hidden");
+        queueEl.classList.add("flex");
+        queueEl.innerHTML = `<span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 flex-shrink-0">Ordem:</span>` +
+          orderedPlayers.map((p, idx) => {
+            const done = Boolean(cluesThisRound[p.uid]);
+            const isCurrent = p.uid === activeTurnUid;
+            return `<span class="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full border flex-shrink-0 ${
+              isCurrent ? "bg-amber-400 text-zinc-950 border-amber-300" :
+              done ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35" :
+              "bg-zinc-900 text-zinc-300 border-zinc-800"
+            }">${idx + 1}º ${escapeHtml(p.name)}${done ? " ✓" : ""}</span>`;
+          }).join(`<span class="text-zinc-600 flex-shrink-0">→</span>`);
+      } else {
+        queueEl.classList.add("hidden");
+        queueEl.classList.remove("flex");
+        queueEl.innerHTML = "";
+      }
+
+      gridEl.innerHTML = orderedPlayers.map((p, positionIdx) => {
         const isCurrentTurn = p.uid === activeTurnUid;
         const clueText = cluesThisRound[p.uid];
         const received = votesReceivedCount[p.uid] || 0;
@@ -3393,6 +3740,9 @@
         const canVoteThisPlayer = room.status === "voting" && amIAlive && !isMe;
 
         if (room.status === "voting") {
+          const clueSubline = clueText
+            ? `<span class="text-[11px] font-bold text-indigo-300 block mt-0.5">Dica: "${escapeHtml(clueText)}"</span>`
+            : `<span class="text-[11px] text-zinc-500 block mt-0.5">Sem dica nesta rodada</span>`;
           const voterSubline = votersList.length > 0
             ? `<span class="text-[10px] text-rose-300/95 block mt-0.5">Votado por: ${escapeHtml(votersList.join(", "))}</span>`
             : `<span class="text-[10px] text-zinc-500 block mt-0.5">Nenhum voto ainda</span>`;
@@ -3416,7 +3766,8 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover flex-shrink-0">
                 <div class="min-w-0">
-                  <span class="text-xs font-bold text-white truncate block">${escapeHtml(p.name)} ${isMe ? "(Você)" : ""}</span>
+                  <span class="text-xs font-bold text-white truncate block">${positionIdx + 1}º ${escapeHtml(p.name)} ${isMe ? "(Você)" : ""}</span>
+                  ${clueSubline}
                   ${voterSubline}
                 </div>
               </div>
@@ -3461,7 +3812,7 @@
               class="flex items-center gap-2 min-w-0 text-left hover:text-indigo-300 transition rounded-lg py-0.5 pr-1 cursor-pointer">
               <img src="${p.photo}" class="w-7 h-7 rounded-full bg-zinc-800 object-cover flex-shrink-0">
               <span class="text-xs font-bold text-white hover:text-indigo-300 underline decoration-indigo-400/40 underline-offset-2 truncate">
-                ${escapeHtml(p.name)}
+                ${positionIdx + 1}º ${escapeHtml(p.name)}
               </span>
             </button>
             <div class="flex-shrink-0">${statusTag}</div>
@@ -3522,6 +3873,11 @@
 
       if (room.status === "lobby") {
         roleRevealCurrentlyOpen = false;
+        pendingClue = null;
+        lastSeenClueRoomCode = room.code;
+        lastSeenClueKeys = new Set();
+        hideClueTurnOverlay();
+        hideClueCountdown();
         closePlayerDossier();
         document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
@@ -3577,6 +3933,7 @@
               </div>
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 <span class="text-[11px] font-extrabold text-amber-300 bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded">${pts} pts</span>
+                ${p.uid === currentUser.uid ? `<button type="button" onclick="changeNickname()" class="text-[10px] font-bold uppercase bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2 py-0.5 rounded">✎ Apelido</button>` : ""}
                 ${p.uid === room.hostId ? `<span class="text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded">Anfitrião</span>` : ""}
                 ${p.isBot ? `<span class="text-[10px] font-bold uppercase bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded">Bot</span>` : ""}
               </div>
@@ -3598,6 +3955,9 @@
 
       if (room.status === "gameover") {
         roleRevealCurrentlyOpen = false;
+        pendingClue = null;
+        hideClueTurnOverlay();
+        hideClueCountdown();
         closePlayerDossier();
         document.getElementById("role-reveal-fullscreen").classList.add("hidden");
         SoundManager.setBgmMode("lobby");
@@ -3661,6 +4021,22 @@
       const isMyTurn = Boolean(amIAlive && room.status === "clues" && activeUid === currentUser.uid);
 
       renderExclamationNotifications(room, amIAlive, isMyTurn);
+      checkNewClueToasts(room);
+      renderClueCountdown(room);
+      renderClueTurnOverlay(room, isMyTurn);
+      document.getElementById("btn-restart-game").classList.toggle("hidden", !isHost);
+
+      // Dica prévia: envia sozinha quando chega a vez
+      if (isMyTurn && !room.clueCountdownEndsAt && pendingClue
+          && pendingClue.roomCode === room.code && pendingClue.round === room.round) {
+        const autoKey = `${room.code}_${room.round}_${room.currentTurnIndex}`;
+        if (autoSubmittingPendingKey !== autoKey) {
+          autoSubmittingPendingKey = autoKey;
+          const pendingText = pendingClue.text;
+          pendingClue = null;
+          setTimeout(() => submitClue(pendingText), 700);
+        }
+      }
 
       document.getElementById("spectator-banner").classList.toggle("hidden", amIAlive);
 
@@ -3670,26 +4046,43 @@
         voting: "Fase de Votação",
         mrwhite_guess: "Chute do Mr. White"
       };
-      document.getElementById("game-phase-label").textContent = phaseNames[room.status] || "";
+      document.getElementById("game-phase-label").textContent =
+        room.status === "clues" && room.clueCountdownEndsAt ? "Preparando a votação" : (phaseNames[room.status] || "");
 
       const topTurnCard = document.getElementById("top-turn-clue-card");
       topTurnCard.classList.toggle("hidden", room.status !== "clues");
 
       if (room.status === "clues") {
         const activePlayer = room.players.find(p => p.uid === activeUid);
-        document.getElementById("turn-player-name").textContent = activePlayer ? activePlayer.name : "...";
+        document.getElementById("turn-player-name").textContent = room.clueCountdownEndsAt
+          ? (room.lastClueName || "...")
+          : (activePlayer ? activePlayer.name : "...");
         document.getElementById("turn-avatar-ring").textContent = activePlayer ? activePlayer.name.charAt(0).toUpperCase() : "?";
         document.getElementById("turn-avatar-ring").className = isMyTurn
           ? "w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white pulse-ring"
           : "w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center font-bold text-xs text-zinc-300";
 
         const statusPill = document.getElementById("turn-status-pill");
-        statusPill.textContent = isMyTurn ? "! Sua Vez!" : "Palpitando...";
+        statusPill.textContent = room.clueCountdownEndsAt ? "Última dica ✓" : (isMyTurn ? "! Sua Vez!" : "Palpitando...");
         statusPill.className = isMyTurn
           ? "text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/50"
           : "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-400";
 
-        document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn || roleRevealCurrentlyOpen);
+        document.getElementById("my-clue-input-box").classList.toggle("hidden", !isMyTurn || roleRevealCurrentlyOpen || Boolean(room.clueCountdownEndsAt));
+
+        const alreadyClued = (room.clues || []).some(c => c.round === room.round && c.uid === currentUser.uid);
+        const showPendingBox = amIAlive && !isMyTurn && !alreadyClued && !room.clueCountdownEndsAt && !roleRevealCurrentlyOpen;
+        const pendingBox = document.getElementById("pending-clue-box");
+        pendingBox.classList.toggle("hidden", !showPendingBox);
+        if (showPendingBox) {
+          const hasPending = Boolean(pendingClue && pendingClue.roomCode === room.code && pendingClue.round === room.round);
+          document.getElementById("pending-clue-form").classList.toggle("hidden", hasPending);
+          document.getElementById("pending-clue-form").classList.toggle("flex", !hasPending);
+          const savedEl = document.getElementById("pending-clue-saved");
+          savedEl.classList.toggle("hidden", !hasPending);
+          savedEl.classList.toggle("flex", hasPending);
+          if (hasPending) document.getElementById("pending-clue-saved-text").textContent = `"${pendingClue.text}"`;
+        }
       }
 
       renderCurrentRoundSpotlight(room, amIAlive);
