@@ -293,6 +293,30 @@
     </div>
   </div>
 
+  <!-- TELA CHEIA: MR. WHITE TENTANDO ACERTAR A PALAVRA -->
+  <div id="mrwhite-guess-fullscreen" class="fixed inset-0 z-[65] hidden items-center justify-center p-5 backdrop-blur-xl bg-zinc-950/95">
+    <div class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-950/80 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl shadow-amber-500/25 space-y-5">
+      <div class="text-6xl">🕵️‍♂️</div>
+      <div class="space-y-1.5">
+        <span id="mrwhite-guess-badge" class="inline-block text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-amber-400 text-zinc-950">Mr. White eliminado</span>
+        <h2 id="mrwhite-guess-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">Tentando acertar a palavra…</h2>
+        <p id="mrwhite-guess-subtitle" class="text-sm text-zinc-300 leading-relaxed"></p>
+      </div>
+      <div id="mrwhite-guess-fullscreen-form" class="hidden space-y-3">
+        <input id="mrwhite-guess-fullscreen-input" type="text" placeholder="Qual é a palavra dos Cidadãos Comuns?"
+          onkeydown="if(event.key==='Enter') submitMrWhiteGuessUnified()"
+          class="w-full bg-zinc-950 border-2 border-amber-400 focus:border-indigo-400 rounded-2xl px-4 py-4 text-lg text-center text-white outline-none">
+        <button onclick="submitMrWhiteGuessUnified()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold py-4 px-5 rounded-2xl text-base shadow-lg transition active:scale-[0.98]">
+          Arriscar palavra 🎯
+        </button>
+        <button id="mrwhite-guess-cancel-btn" onclick="closeVoluntaryMrWhiteGuess()" class="hidden text-xs font-semibold text-zinc-400 hover:text-white transition">
+          Cancelar e voltar pra rodada
+        </button>
+      </div>
+      <p id="mrwhite-guess-waiting" class="hidden text-sm font-bold text-amber-300 animate-pulse">Aguardando o chute… 👀</p>
+    </div>
+  </div>
+
   <!-- TELA FLUTUANTE GRANDE: SUA VEZ DE DIGITAR A DICA -->
   <div id="clue-turn-overlay" class="fixed inset-0 z-[60] hidden items-center justify-center p-5 backdrop-blur-md bg-zinc-950/80">
     <div class="fullscreen-overlay-enter w-full max-w-md rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-indigo-950 via-zinc-900 to-zinc-950 p-7 text-center shadow-2xl shadow-amber-500/20 space-y-5">
@@ -455,7 +479,7 @@
           <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
             <li><strong>Dicas em turnos:</strong> na sua vez, escreva uma palavra ou pista curta relacionada à sua palavra (sem entregá-la de cara).</li>
             <li><strong>Votação:</strong> após todos darem dicas, todos votam em quem parece suspeito. O mais votado é eliminado (empate não elimina ninguém).</li>
-            <li><strong>Fim de Jogo:</strong> os <strong>Cidadãos vencem</strong> quando todos os infiltrados são eliminados. Os <strong>Infiltrados vencem</strong> se sobreviverem até restar apenas 1 Cidadão ou se o Mr. White acertar a palavra.</li>
+            <li><strong>Fim de Jogo:</strong> os <strong>Cidadãos vencem</strong> quando todos os infiltrados são eliminados. Os <strong>Infiltrados vencem</strong> se sobreviverem até restar apenas 1 Cidadão ou se o Mr. White acertar a palavra. O Mr. White pode arriscar a palavra em qualquer rodada — se acertar, os Mr. Whites vencem; se errar, ele é eliminado. Só quem tem a função vencedora recebe os pontos.</li>
           </ol>
         </div>
       </div>
@@ -761,6 +785,11 @@
           </button>
         </div>
       </div>
+
+      <button id="btn-mrwhite-voluntary-guess" onclick="openVoluntaryMrWhiteGuess()"
+        class="hidden w-full bg-amber-500/15 hover:bg-amber-500/25 border-2 border-amber-400/60 text-amber-200 font-extrabold py-3 px-4 rounded-2xl text-sm transition active:scale-[0.99]">
+        🕵️‍♂️ Arriscar a palavra agora (se errar, você é eliminado)
+      </button>
 
       <!-- NOTIFICAÇÃO DE EXCLAMAÇÃO: SUA VEZ DE DAR PALPITE -->
       <div id="my-turn-exclamation-banner"
@@ -2014,6 +2043,9 @@
     let clueCountdownTimer = null;
     let clueCountdownInterval = null;
     let clueCountdownKey = null;
+    let voluntaryGuessOpen = false;
+    let lastGuessAlertKey = null;
+    let lastGuessOverlayKey = null;
 
     function showFullscreenStageOverlay({
       badgeText = "Nova Etapa",
@@ -2021,7 +2053,8 @@
       title = "",
       subtitle = "",
       extraHtml = "",
-      theme = "indigo"
+      theme = "indigo",
+      durationMs = 3000
     }) {
       if (roleRevealCurrentlyOpen) return;
 
@@ -2075,15 +2108,16 @@
       }
 
       progressEl.className = `h-full rounded-full ${selectedTheme.progress}`;
+      progressEl.style.animation = "none";
       void progressEl.offsetWidth;
-      progressEl.classList.add("progress-bar-3s");
+      progressEl.style.animation = `shrinkWidth ${durationMs}ms linear forwards`;
 
       overlay.classList.remove("hidden");
 
       clearTimeout(fullscreenOverlayTimer);
       fullscreenOverlayTimer = setTimeout(() => {
         hideFullscreenOverlay();
-      }, 3000);
+      }, durationMs);
     }
 
     function hideFullscreenOverlay() {
@@ -2094,6 +2128,26 @@
 
     function checkAndTriggerStageOverlays(room) {
       if (roleRevealCurrentlyOpen) return;
+
+      const guessAlert = room.latestGuessAlert;
+      if (guessAlert && guessAlert.id && lastGuessAlertKey !== guessAlert.id) {
+        lastGuessAlertKey = guessAlert.id;
+        lastStageOverlayKey = `${room.code}_${room.status}_${room.round}`;
+        if (!guessAlert.correct) {
+          SoundManager.playNotifyElimination(false);
+          showFullscreenStageOverlay({
+            badgeText: `Chute do Mr. White • Rodada ${guessAlert.round}`,
+            emoji: "❌",
+            title: `${guessAlert.name} errou a palavra!`,
+            subtitle: guessAlert.voluntary
+              ? "Ele arriscou durante a rodada, errou e foi eliminado."
+              : "O Mr. White eliminado tentou acertar a palavra dos Cidadãos e errou.",
+            theme: "rose",
+            durationMs: 4500
+          });
+          return;
+        }
+      }
 
       const alertData = room.latestVoteAlert;
       if (alertData) {
@@ -2364,14 +2418,13 @@
       const pointsMap = {};
       players.forEach(p => {
         let pts = 0;
+        // Só quem tem a função vencedora pontua — nada de infiltrado da outra função ganhar junto.
         if (winnerTeam === "civils") {
           if (p.role === "civil") pts = 2;
         } else if (winnerTeam === "mr_white") {
           if (p.role === "mr_white") pts = 6;
-          if (p.role === "undercover" && !mrWhiteGuessedCorrectly) pts = 10;
         } else if (winnerTeam === "undercover") {
           if (p.role === "undercover") pts = 10;
-          if (p.role === "mr_white") pts = 6;
         }
         pointsMap[p.uid] = pts;
       });
@@ -2728,6 +2781,7 @@
         lastClueUid: null,
         lastClueName: null,
         lastClueText: null,
+        latestGuessAlert: null,
         scoreAwardedForGame: false,
         winnerTeam: null,
         winReason: "",
@@ -2978,6 +3032,7 @@
         lastClueUid: null,
         lastClueName: null,
         lastClueText: null,
+        latestGuessAlert: null,
         players: updatedPlayers,
         round: 1,
         turnOrder,
@@ -3367,37 +3422,233 @@
       await evaluateWinOrNextRound(updatedPlayers, room.round, newVoteHistory, updatedRoundHistory, voteAlert, false);
     }
 
-    async function submitMrWhiteGuess() {
-      const room = currentRoomData;
-      if (!room || room.status !== "mrwhite_guess") return;
-      const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
-      if (guessingUid && guessingUid !== currentUser.uid) return;
-      const input = document.getElementById("mrwhite-guess-input");
-      const guess = input.value.trim();
-      if (!guess) return;
+    // Comparação tolerante: ignora acento, caixa, pontuação, artigo ("a praia") e plural simples ("praias").
+    function normalizeGuessWord(value) {
+      let text = String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      text = text.replace(/^(o|a|os|as|um|uma|uns|umas) /, "");
+      return text;
+    }
 
-      const normalize = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const isCorrect = normalize(guess) === normalize(room.civilWord);
+    function isCorrectMrWhiteGuess(guess, civilWord) {
+      const g = normalizeGuessWord(guess);
+      const target = normalizeGuessWord(civilWord);
+      if (!g || !target) return false;
+      if (g === target) return true;
+      const singular = w => w.replace(/s$/, "");
+      return singular(g) === singular(target);
+    }
 
-      if (isCorrect) {
-        const scoredPlayers = room.scoreAwardedForGame
-          ? room.players
-          : applyMatchPointsToPlayers(room.players, "mr_white", true);
+    function openVoluntaryMrWhiteGuess() {
+      voluntaryGuessOpen = true;
+      document.getElementById("mrwhite-guess-fullscreen-input").value = "";
+      if (currentRoomData) renderMrWhiteGuessOverlay(currentRoomData);
+      setTimeout(() => document.getElementById("mrwhite-guess-fullscreen-input").focus(), 60);
+    }
 
-        await Store.updateRoom(currentRoomCode, {
-          players: scoredPlayers,
-          scoreAwardedForGame: true,
-          status: "gameover",
-          guessingMrWhiteUid: null,
-          winnerTeam: "mr_white",
-          winReason: `O Mr. White foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")! (+6 pts)`
-        });
-      } else {
-        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false);
+    function closeVoluntaryMrWhiteGuess() {
+      voluntaryGuessOpen = false;
+      if (currentRoomData) renderMrWhiteGuessOverlay(currentRoomData);
+    }
+
+    function renderMrWhiteGuessOverlay(room) {
+      const overlay = document.getElementById("mrwhite-guess-fullscreen");
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      const isEliminatedGuess = room.status === "mrwhite_guess";
+      const canVoluntary = Boolean(me && me.alive && me.role === "mr_white"
+        && (room.status === "clues" || room.status === "voting"));
+      if (!canVoluntary) voluntaryGuessOpen = false;
+
+      document.getElementById("btn-mrwhite-voluntary-guess").classList.toggle("hidden", !canVoluntary);
+
+      if (!isEliminatedGuess && !voluntaryGuessOpen) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+        lastGuessOverlayKey = null;
+        return;
+      }
+
+      const guessingUid = isEliminatedGuess
+        ? (room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid)
+        : currentUser.uid;
+      const guesser = room.players.find(p => p.uid === guessingUid);
+      const amIGuesser = guessingUid === currentUser.uid;
+
+      document.getElementById("mrwhite-guess-badge").textContent = isEliminatedGuess
+        ? "Mr. White eliminado • Última chance"
+        : "Chute arriscado • Se errar, é eliminado";
+      document.getElementById("mrwhite-guess-title").textContent = isEliminatedGuess
+        ? `${guesser ? guesser.name : "O Mr. White"} foi eliminado!`
+        : "Arriscar a palavra agora?";
+      document.getElementById("mrwhite-guess-subtitle").textContent = isEliminatedGuess
+        ? (amIGuesser
+          ? "Você é o Mr. White! Acerte a palavra dos Cidadãos Comuns para vencer a partida (+6 pts só pros Mr. Whites)."
+          : `${guesser ? guesser.name : "Ele"} é o Mr. White e está tentando acertar a palavra dos Cidadãos Comuns. Se acertar, os Mr. Whites vencem!`)
+        : "Se acertar a palavra dos Cidadãos Comuns, os Mr. Whites vencem na hora. Se errar, você é eliminado e sua identidade é revelada.";
+
+      document.getElementById("mrwhite-guess-fullscreen-form").classList.toggle("hidden", !amIGuesser);
+      document.getElementById("mrwhite-guess-waiting").classList.toggle("hidden", amIGuesser);
+      document.getElementById("mrwhite-guess-cancel-btn").classList.toggle("hidden", isEliminatedGuess);
+
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+
+      const overlayKey = `${room.code}_${room.status}_${guessingUid}`;
+      if (amIGuesser && lastGuessOverlayKey !== overlayKey) {
+        lastGuessOverlayKey = overlayKey;
+        document.getElementById("mrwhite-guess-fullscreen-input").value = "";
+        setTimeout(() => document.getElementById("mrwhite-guess-fullscreen-input").focus(), 60);
       }
     }
 
-    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory, latestVoteAlert = null, mrWhiteGuessedCorrectly = false) {
+    async function submitMrWhiteGuessUnified() {
+      const guess = document.getElementById("mrwhite-guess-fullscreen-input").value.trim();
+      if (!guess) return;
+      if (currentRoomData && currentRoomData.status === "mrwhite_guess") {
+        await submitMrWhiteGuess(guess);
+      } else {
+        await submitVoluntaryMrWhiteGuess(guess);
+      }
+    }
+
+    async function finishMrWhiteCorrectGuess(room, guesser, voluntary) {
+      voluntaryGuessOpen = false;
+      const scoredPlayers = room.scoreAwardedForGame
+        ? room.players
+        : applyMatchPointsToPlayers(room.players, "mr_white", true);
+      await Store.updateRoom(currentRoomCode, {
+        players: scoredPlayers,
+        scoreAwardedForGame: true,
+        status: "gameover",
+        guessingMrWhiteUid: null,
+        clueCountdownEndsAt: null,
+        latestGuessAlert: {
+          id: `${Date.now()}_${guesser.uid}`,
+          uid: guesser.uid,
+          name: guesser.name,
+          round: room.round,
+          correct: true,
+          voluntary: Boolean(voluntary)
+        },
+        winnerTeam: "mr_white",
+        winReason: voluntary
+          ? `${guesser.name} arriscou durante a rodada e acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
+          : `${guesser.name} foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
+      });
+    }
+
+    async function submitVoluntaryMrWhiteGuess(guess) {
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || (room.status !== "clues" && room.status !== "voting")) return;
+      const me = room.players.find(p => p.uid === currentUser.uid);
+      if (!me || !me.alive || me.role !== "mr_white") return;
+
+      voluntaryGuessOpen = false;
+
+      if (isCorrectMrWhiteGuess(guess, room.civilWord)) {
+        await finishMrWhiteCorrectGuess(room, me, true);
+        return;
+      }
+
+      // Errou: é eliminado, identidade revelada pra todos, e a rodada continua.
+      const players = room.players.map(p =>
+        p.uid === me.uid ? { ...p, alive: false, mrWhiteGuessUsed: true } : p
+      );
+      const guessAlert = {
+        id: `${Date.now()}_${me.uid}`,
+        uid: me.uid,
+        name: me.name,
+        round: room.round,
+        correct: false,
+        voluntary: true
+      };
+      const alive = players.filter(p => p.alive);
+      const infiltratorsAlive = alive.filter(p => p.role !== "civil").length;
+      const civilsAlive = alive.filter(p => p.role === "civil").length;
+
+      if (infiltratorsAlive === 0 || civilsAlive <= 1) {
+        await Store.updateRoom(currentRoomCode, { players, latestGuessAlert: guessAlert });
+        await evaluateWinOrNextRound(players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false, guessAlert);
+        return;
+      }
+
+      if (room.status === "voting") {
+        const votes = { ...(room.votes || {}) };
+        delete votes[me.uid];
+        await Store.updateRoom(currentRoomCode, { players, votes, latestGuessAlert: guessAlert });
+        await checkAllVotesCast(votes);
+        return;
+      }
+
+      // Fase de dicas: se era a vez dele, passa pra próxima pessoa viva da fila.
+      const activeUid = room.turnOrder[room.currentTurnIndex];
+      if (activeUid === me.uid && !room.clueCountdownEndsAt) {
+        let nextIndex = room.currentTurnIndex + 1;
+        while (nextIndex < room.turnOrder.length) {
+          const candidate = players.find(p => p.uid === room.turnOrder[nextIndex]);
+          if (candidate && candidate.alive) break;
+          nextIndex++;
+        }
+        if (nextIndex >= room.turnOrder.length) {
+          const roundClues = (room.clues || []).filter(c => c.round === room.round);
+          const lastClue = roundClues[roundClues.length - 1];
+          await Store.updateRoom(currentRoomCode, {
+            players,
+            latestGuessAlert: guessAlert,
+            currentTurnIndex: nextIndex,
+            clueCountdownEndsAt: Date.now() + 5000,
+            lastClueUid: lastClue ? lastClue.uid : me.uid,
+            lastClueName: lastClue ? lastClue.name : me.name,
+            lastClueText: lastClue ? lastClue.text : "",
+            votes: {}
+          });
+        } else {
+          await Store.updateRoom(currentRoomCode, {
+            players,
+            latestGuessAlert: guessAlert,
+            currentTurnIndex: nextIndex
+          });
+        }
+      } else {
+        await Store.updateRoom(currentRoomCode, { players, latestGuessAlert: guessAlert });
+      }
+    }
+
+    async function submitMrWhiteGuess(guessOverride) {
+      const room = await Store.getRoom(currentRoomCode);
+      if (!room || room.status !== "mrwhite_guess") return;
+      const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
+      if (!guessingUid || guessingUid !== currentUser.uid) return;
+      const guesser = room.players.find(p => p.uid === guessingUid);
+      if (!guesser) return;
+      const guess = (typeof guessOverride === "string"
+        ? guessOverride
+        : document.getElementById("mrwhite-guess-input").value).trim();
+      if (!guess) return;
+
+      if (isCorrectMrWhiteGuess(guess, room.civilWord)) {
+        await finishMrWhiteCorrectGuess(room, guesser, false);
+      } else {
+        const guessAlert = {
+          id: `${Date.now()}_${guesser.uid}`,
+          uid: guesser.uid,
+          name: guesser.name,
+          round: room.round,
+          correct: false,
+          voluntary: false
+        };
+        await Store.updateRoom(currentRoomCode, { latestGuessAlert: guessAlert });
+        await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false, guessAlert);
+      }
+    }
+
+    async function evaluateWinOrNextRound(players, currentRound, voteHistory, roundHistory, latestVoteAlert = null, mrWhiteGuessedCorrectly = false, guessAlert = null) {
+      const guessAlertField = guessAlert ? { latestGuessAlert: guessAlert } : {};
       const alive = players.filter(p => p.alive);
       const aliveMrWhite = alive.filter(p => p.role === "mr_white");
       const aliveUndercover = alive.filter(p => p.role === "undercover");
@@ -3410,6 +3661,7 @@
           voteHistory,
           roundHistory,
           latestVoteAlert,
+          ...guessAlertField,
           scoreAwardedForGame: true,
           status: "gameover",
           guessingMrWhiteUid: null,
@@ -3422,18 +3674,16 @@
       if (aliveCivils.length <= 1) {
         const winner = aliveMrWhite.length > 0 && aliveUndercover.length === 0 ? "mr_white" : "undercover";
         const scoredPlayers = applyMatchPointsToPlayers(players, winner, false);
-        const hasBothInfiltratorsAlive = aliveUndercover.length > 0 && aliveMrWhite.length > 0;
-        const winReasonText = hasBothInfiltratorsAlive
-          ? "Vitória conjunta dos infiltrados! Undercover ganha +10 pts e Mr. White ganha +6 pts."
-          : winner === "mr_white"
-            ? "O Mr. White sobreviveu até o final e ganhou +6 pts!"
-            : "Os infiltrados sobreviveram até restar apenas 1 Civil! Undercover ganha +10 pts.";
+        const winReasonText = winner === "mr_white"
+          ? "Os Mr. Whites sobreviveram até o final! +6 pts só pra eles."
+          : "Os Undercovers sobreviveram até restar apenas 1 Civil! +10 pts só pra eles.";
 
         await Store.updateRoom(currentRoomCode, {
           players: scoredPlayers,
           voteHistory,
           roundHistory,
           latestVoteAlert,
+          ...guessAlertField,
           scoreAwardedForGame: true,
           status: "gameover",
           guessingMrWhiteUid: null,
@@ -3449,6 +3699,7 @@
         voteHistory,
         roundHistory,
         latestVoteAlert,
+        ...guessAlertField,
         status: "clues",
         guessingMrWhiteUid: null,
         clueCountdownEndsAt: null,
@@ -3486,6 +3737,7 @@
         role: null,
         word: null,
         alive: true,
+        mrWhiteGuessUsed: false,
         score: Number(p.score) || 0,
         lastMatchPoints: 0
       }));
@@ -3496,6 +3748,7 @@
         lastClueUid: null,
         lastClueName: null,
         lastClueText: null,
+        latestGuessAlert: null,
         players: resetPlayers,
         round: 1,
         turnOrder: [],
@@ -3524,7 +3777,7 @@
             const sampleClues = ["Interessante", "Comum", "Clássico", "Todo mundo conhece", "Dia a dia", "Legal"];
             const randomClue = sampleClues[Math.floor(Math.random() * sampleClues.length)];
             registerClueForPlayer(activePlayer.uid, randomClue);
-          }, 1400);
+          }, 5000);
         }
       } else if (room.status === "voting") {
         const aliveBots = room.players.filter(p => p.alive && p.isBot && !room.votes[p.uid]);
@@ -3543,16 +3796,25 @@
             });
             await Store.updateRoom(currentRoomCode, { votes: updatedVotes });
             await checkAllVotesCast(updatedVotes);
-          }, 1600);
+          }, 5000);
         }
       } else if (room.status === "mrwhite_guess") {
         const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
         const mrWhite = room.players.find(p => p.uid === guessingUid)
           || room.players.find(p => p.role === "mr_white" && !p.alive);
         if (mrWhite && mrWhite.isBot) {
-          botTimer = setTimeout(() => {
-            evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false);
-          }, 2000);
+          botTimer = setTimeout(async () => {
+            const guessAlert = {
+              id: `${Date.now()}_${mrWhite.uid}`,
+              uid: mrWhite.uid,
+              name: mrWhite.name,
+              round: room.round,
+              correct: false,
+              voluntary: false
+            };
+            await Store.updateRoom(currentRoomCode, { latestGuessAlert: guessAlert });
+            await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false, guessAlert);
+          }, 5000);
         }
       }
     }
@@ -3874,6 +4136,10 @@
       if (room.status === "lobby") {
         roleRevealCurrentlyOpen = false;
         pendingClue = null;
+        dismissedClueTurnKey = null;
+        autoSubmittingPendingKey = null;
+        voluntaryGuessOpen = false;
+        renderMrWhiteGuessOverlay(room);
         lastSeenClueRoomCode = room.code;
         lastSeenClueKeys = new Set();
         hideClueTurnOverlay();
@@ -3956,6 +4222,22 @@
       if (room.status === "gameover") {
         roleRevealCurrentlyOpen = false;
         pendingClue = null;
+        voluntaryGuessOpen = false;
+        renderMrWhiteGuessOverlay(room);
+        const endGuessAlert = room.latestGuessAlert;
+        if (endGuessAlert && endGuessAlert.id && !endGuessAlert.correct && lastGuessAlertKey !== endGuessAlert.id) {
+          lastGuessAlertKey = endGuessAlert.id;
+          showFullscreenStageOverlay({
+            badgeText: `Chute do Mr. White • Rodada ${endGuessAlert.round}`,
+            emoji: "❌",
+            title: `${endGuessAlert.name} errou a palavra!`,
+            subtitle: "O Mr. White tentou acertar a palavra dos Cidadãos e errou.",
+            theme: "rose",
+            durationMs: 4500
+          });
+        }
+        dismissedClueTurnKey = null;
+        autoSubmittingPendingKey = null;
         hideClueTurnOverlay();
         hideClueCountdown();
         closePlayerDossier();
@@ -3966,7 +4248,7 @@
         document.getElementById("gameover-emoji").textContent = isMrWhiteWin ? "🕵️‍♂️" : "🎉";
         document.getElementById("gameover-title").textContent =
           room.winnerTeam === "civils" ? "Vitória dos Cidadãos Comuns!" :
-          room.winnerTeam === "mr_white" ? "Vitória do Mr. White!" : "Vitória dos Infiltrados!";
+          room.winnerTeam === "mr_white" ? "Vitória dos Mr. Whites!" : "Vitória dos Undercovers!";
         document.getElementById("gameover-subtitle").textContent = room.winReason;
 
         renderGameOverPodium(room);
@@ -4024,6 +4306,7 @@
       checkNewClueToasts(room);
       renderClueCountdown(room);
       renderClueTurnOverlay(room, isMyTurn);
+      renderMrWhiteGuessOverlay(room);
       document.getElementById("btn-restart-game").classList.toggle("hidden", !isHost);
 
       // Dica prévia: envia sozinha quando chega a vez
