@@ -2814,6 +2814,7 @@
       closePlayerDossier();
       await Store.updateRoom(currentRoomCode, {
         status: "clues",
+        guessingMrWhiteUid: null,
         players: updatedPlayers,
         round: 1,
         turnOrder,
@@ -3005,6 +3006,7 @@
       const voteAlert = {
         round: room.round,
         tie: false,
+        eliminatedUid,
         eliminatedName: eliminatedPlayer.name,
         eliminatedRole: eliminatedPlayer.role,
         eliminatedRoleLabel,
@@ -3043,6 +3045,7 @@
         await Store.updateRoom(currentRoomCode, {
           players: updatedPlayers,
           status: "mrwhite_guess",
+          guessingMrWhiteUid: eliminatedUid,
           votes: {},
           voteHistory: newVoteHistory,
           roundHistory: updatedRoundHistory,
@@ -3057,6 +3060,8 @@
     async function submitMrWhiteGuess() {
       const room = currentRoomData;
       if (!room || room.status !== "mrwhite_guess") return;
+      const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
+      if (guessingUid && guessingUid !== currentUser.uid) return;
       const input = document.getElementById("mrwhite-guess-input");
       const guess = input.value.trim();
       if (!guess) return;
@@ -3073,6 +3078,7 @@
           players: scoredPlayers,
           scoreAwardedForGame: true,
           status: "gameover",
+          guessingMrWhiteUid: null,
           winnerTeam: "mr_white",
           winReason: `O Mr. White foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")! (+6 pts)`
         });
@@ -3096,6 +3102,7 @@
           latestVoteAlert,
           scoreAwardedForGame: true,
           status: "gameover",
+          guessingMrWhiteUid: null,
           winnerTeam: "civils",
           winReason: "Todos os infiltrados foram eliminados! Cada Civil ganhou +2 pts."
         });
@@ -3119,6 +3126,7 @@
           latestVoteAlert,
           scoreAwardedForGame: true,
           status: "gameover",
+          guessingMrWhiteUid: null,
           winnerTeam: winner,
           winReason: winReasonText
         });
@@ -3132,6 +3140,7 @@
         roundHistory,
         latestVoteAlert,
         status: "clues",
+        guessingMrWhiteUid: null,
         round: currentRound + 1,
         turnOrder: nextTurnOrder,
         currentTurnIndex: 0,
@@ -3160,6 +3169,7 @@
       }));
       await Store.updateRoom(currentRoomCode, {
         status: "lobby",
+        guessingMrWhiteUid: null,
         players: resetPlayers,
         round: 1,
         turnOrder: [],
@@ -3210,7 +3220,9 @@
           }, 1600);
         }
       } else if (room.status === "mrwhite_guess") {
-        const mrWhite = room.players.find(p => p.role === "mr_white");
+        const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
+        const mrWhite = room.players.find(p => p.uid === guessingUid)
+          || room.players.find(p => p.role === "mr_white" && !p.alive);
         if (mrWhite && mrWhite.isBot) {
           botTimer = setTimeout(() => {
             evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false);
@@ -3693,12 +3705,19 @@
       }
 
       if (room.status === "mrwhite_guess") {
-        const mrWhite = room.players.find(p => p.role === "mr_white" && !p.alive);
+        const guessingUid = room.guessingMrWhiteUid || room.latestVoteAlert?.eliminatedUid;
+        const mrWhite = room.players.find(p => p.uid === guessingUid)
+          || room.players.find(p => p.role === "mr_white" && !p.alive);
         const amIMrWhite = mrWhite && mrWhite.uid === currentUser.uid;
         document.getElementById("mrwhite-guess-desc").textContent = amIMrWhite
           ? "Você foi eliminado pelos votos! Digite abaixo qual você acha que é a palavra dos Cidadãos Comuns para roubar a vitória (+6 pts):"
           : `Aguardando ${mrWhite ? mrWhite.name : "o Mr. White"} tentar adivinhar a palavra dos Cidadãos Comuns...`;
         document.getElementById("mrwhite-guess-form").classList.toggle("hidden", !amIMrWhite);
+        const guessInput = document.getElementById("mrwhite-guess-input");
+        if (guessInput && mrWhite && guessInput.dataset.guessingUid !== mrWhite.uid) {
+          guessInput.value = "";
+          guessInput.dataset.guessingUid = mrWhite.uid;
+        }
       }
 
       if (room.status === "clues" && selectedDossierUid) {
