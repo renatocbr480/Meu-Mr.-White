@@ -70,6 +70,43 @@
     .progress-bar-3s {
       animation: shrinkWidth 3s linear forwards;
     }
+    .winner-emoji-bounce {
+      animation: winnerBounce 1.1s ease-in-out infinite;
+      display: inline-block;
+    }
+    @keyframes winnerBounce {
+      0%, 100% { transform: translateY(0) scale(1) rotate(-4deg); }
+      50% { transform: translateY(-16px) scale(1.12) rotate(4deg); }
+    }
+    .winner-card-glow {
+      animation: winnerGlow 1.6s ease-in-out infinite;
+    }
+    @keyframes winnerGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45), 0 25px 60px rgba(0,0,0,0.6); }
+      50% { box-shadow: 0 0 60px 10px rgba(251, 191, 36, 0.35), 0 25px 60px rgba(0,0,0,0.6); }
+    }
+    .winner-title-pop {
+      animation: winnerTitlePop 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes winnerTitlePop {
+      0% { opacity: 0; transform: scale(0.6); }
+      60% { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0.95;
+      animation: confettiFall linear infinite;
+      pointer-events: none;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-5vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.7; }
+    }
     @keyframes shrinkWidth {
       0% { width: 100%; }
       100% { width: 0%; }
@@ -289,7 +326,26 @@
       <div class="w-full h-1.5 bg-black/40 rounded-full overflow-hidden mt-4">
         <div id="fullscreen-stage-progress" class="h-full bg-white/80 rounded-full"></div>
       </div>
-      <span class="text-[11px] text-zinc-400 block">Toque na tela para fechar antes</span>
+      <span class="text-[11px] text-zinc-400 block">Toque na tela para fechar</span>
+    </div>
+  </div>
+
+  <!-- TELA CHEIA PERSISTENTE: ANIMAÇÃO DOS GANHADORES (FECHA SÓ NO CLIQUE) -->
+  <div id="winner-fullscreen" onclick="dismissWinnerOverlay()"
+    class="fixed inset-0 z-[80] hidden items-center justify-center p-5 backdrop-blur-xl bg-zinc-950/95 cursor-pointer overflow-hidden select-none">
+    <div id="winner-confetti" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+    <div class="fullscreen-overlay-enter winner-card-glow relative w-full max-w-md rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-950/85 via-zinc-900 to-zinc-950 p-8 text-center space-y-5">
+      <span class="inline-block text-[11px] font-black uppercase tracking-widest px-3.5 py-1 rounded-full bg-amber-400 text-zinc-950">🏆 Fim da partida</span>
+      <div id="winner-emoji" class="winner-emoji-bounce text-8xl leading-none">🎉</div>
+      <div class="space-y-2">
+        <h2 id="winner-title" class="winner-title-pop text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">Vitória!</h2>
+        <p id="winner-subtitle" class="text-sm sm:text-base font-medium text-zinc-200 leading-relaxed"></p>
+      </div>
+      <button type="button" onclick="dismissWinnerOverlay()"
+        class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold py-4 px-5 rounded-2xl text-base shadow-lg transition active:scale-[0.98]">
+        Ver resultado e pódio →
+      </button>
+      <span class="text-[11px] text-zinc-400 block">Toque em qualquer lugar para fechar</span>
     </div>
   </div>
 
@@ -2046,6 +2102,9 @@
     let voluntaryGuessOpen = false;
     let lastGuessAlertKey = null;
     let lastGuessOverlayKey = null;
+    let dismissedWinnerKey = null;
+    let shownWinnerKey = null;
+    let winnerWaitingGuessOverlay = false;
 
     function showFullscreenStageOverlay({
       badgeText = "Nova Etapa",
@@ -2110,20 +2169,32 @@
       progressEl.className = `h-full rounded-full ${selectedTheme.progress}`;
       progressEl.style.animation = "none";
       void progressEl.offsetWidth;
-      progressEl.style.animation = `shrinkWidth ${durationMs}ms linear forwards`;
+      if (durationMs > 0) {
+        progressEl.style.animation = `shrinkWidth ${durationMs}ms linear forwards`;
+      } else {
+        progressEl.style.width = "100%";
+      }
 
       overlay.classList.remove("hidden");
 
       clearTimeout(fullscreenOverlayTimer);
-      fullscreenOverlayTimer = setTimeout(() => {
-        hideFullscreenOverlay();
-      }, durationMs);
+      if (durationMs > 0) {
+        fullscreenOverlayTimer = setTimeout(() => {
+          hideFullscreenOverlay();
+        }, durationMs);
+      }
     }
 
     function hideFullscreenOverlay() {
       clearTimeout(fullscreenOverlayTimer);
       const overlay = document.getElementById("fullscreen-stage-overlay");
       if (overlay) overlay.classList.add("hidden");
+      if (winnerWaitingGuessOverlay) {
+        winnerWaitingGuessOverlay = false;
+        if (currentRoomData && currentRoomData.status === "gameover") {
+          renderWinnerOverlay(currentRoomData);
+        }
+      }
     }
 
     function checkAndTriggerStageOverlays(room) {
@@ -2139,11 +2210,11 @@
             badgeText: `Chute do Mr. White • Rodada ${guessAlert.round}`,
             emoji: "❌",
             title: `${guessAlert.name} errou a palavra!`,
-            subtitle: guessAlert.voluntary
-              ? "Ele arriscou durante a rodada, errou e foi eliminado."
+            subtitle: guessAlert.guess
+              ? `Ele chutou "${guessAlert.guess}" e errou.${guessAlert.voluntary ? " Arriscou durante a rodada e foi eliminado." : ""}`
               : "O Mr. White eliminado tentou acertar a palavra dos Cidadãos e errou.",
             theme: "rose",
-            durationMs: 4500
+            durationMs: 0
           });
           return;
         }
@@ -2784,6 +2855,7 @@
         latestGuessAlert: null,
         scoreAwardedForGame: false,
         winnerTeam: null,
+        winnerAnnouncedAt: null,
         winReason: "",
         civilWord: "",
         undercoverWord: ""
@@ -3044,6 +3116,7 @@
         latestVoteAlert: null,
         scoreAwardedForGame: false,
         winnerTeam: null,
+        winnerAnnouncedAt: null,
         winReason: "",
         civilWord,
         undercoverWord
@@ -3456,6 +3529,54 @@
       if (currentRoomData) renderMrWhiteGuessOverlay(currentRoomData);
     }
 
+    function winnerOverlayKey(room) {
+      return `${room.code}_${room.winnerAnnouncedAt || room.winnerTeam || ""}_${room.winReason || ""}`;
+    }
+
+    function dismissWinnerOverlay() {
+      if (currentRoomData) dismissedWinnerKey = winnerOverlayKey(currentRoomData);
+      const overlay = document.getElementById("winner-fullscreen");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    }
+
+    function renderWinnerOverlay(room) {
+      const overlay = document.getElementById("winner-fullscreen");
+      if (room.status !== "gameover" || !room.winnerTeam) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+        shownWinnerKey = null;
+        return;
+      }
+      const key = winnerOverlayKey(room);
+      if (winnerWaitingGuessOverlay || dismissedWinnerKey === key) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+        return;
+      }
+      if (shownWinnerKey !== key) {
+        shownWinnerKey = key;
+        const winnerInfo = {
+          civils: { emoji: "🛡️", title: "Vitória dos Cidadãos Comuns!" },
+          mr_white: { emoji: "🕵️‍♂️", title: "Vitória dos Mr. Whites!" },
+          undercover: { emoji: "🎭", title: "Vitória dos Undercovers!" }
+        }[room.winnerTeam] || { emoji: "🎉", title: "Vitória!" };
+        document.getElementById("winner-emoji").textContent = winnerInfo.emoji;
+        document.getElementById("winner-title").textContent = winnerInfo.title;
+        document.getElementById("winner-subtitle").textContent = room.winReason || "";
+        const colors = ["#fbbf24", "#818cf8", "#34d399", "#f472b6", "#38bdf8", "#f87171"];
+        document.getElementById("winner-confetti").innerHTML = Array.from({ length: 36 }, (_, i) => {
+          const left = Math.floor(Math.random() * 100);
+          const delay = (Math.random() * 2.5).toFixed(2);
+          const duration = (2.6 + Math.random() * 2.2).toFixed(2);
+          const color = colors[i % colors.length];
+          return `<span class="confetti-piece" style="left:${left}%;background:${color};animation-delay:${delay}s;animation-duration:${duration}s"></span>`;
+        }).join("");
+      }
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+    }
+
     function renderMrWhiteGuessOverlay(room) {
       const overlay = document.getElementById("mrwhite-guess-fullscreen");
       const me = room.players.find(p => p.uid === currentUser.uid);
@@ -3516,7 +3637,7 @@
       }
     }
 
-    async function finishMrWhiteCorrectGuess(room, guesser, voluntary) {
+    async function finishMrWhiteCorrectGuess(room, guesser, voluntary, guess) {
       voluntaryGuessOpen = false;
       const scoredPlayers = room.scoreAwardedForGame
         ? room.players
@@ -3533,12 +3654,14 @@
           name: guesser.name,
           round: room.round,
           correct: true,
-          voluntary: Boolean(voluntary)
+          voluntary: Boolean(voluntary),
+          guess: guess || ""
         },
         winnerTeam: "mr_white",
+        winnerAnnouncedAt: Date.now(),
         winReason: voluntary
-          ? `${guesser.name} arriscou durante a rodada e acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
-          : `${guesser.name} foi eliminado pelos votos, mas acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
+          ? `${guesser.name} arriscou durante a rodada, chutou "${guess}" e acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
+          : `${guesser.name} foi eliminado pelos votos, mas chutou "${guess}" e acertou a palavra secreta ("${room.civilWord}")! Vitória dos Mr. Whites (+6 pts só pra eles).`
       });
     }
 
@@ -3551,7 +3674,7 @@
       voluntaryGuessOpen = false;
 
       if (isCorrectMrWhiteGuess(guess, room.civilWord)) {
-        await finishMrWhiteCorrectGuess(room, me, true);
+        await finishMrWhiteCorrectGuess(room, me, true, guess);
         return;
       }
 
@@ -3565,7 +3688,8 @@
         name: me.name,
         round: room.round,
         correct: false,
-        voluntary: true
+        voluntary: true,
+        guess
       };
       const alive = players.filter(p => p.alive);
       const infiltratorsAlive = alive.filter(p => p.role !== "civil").length;
@@ -3632,7 +3756,7 @@
       if (!guess) return;
 
       if (isCorrectMrWhiteGuess(guess, room.civilWord)) {
-        await finishMrWhiteCorrectGuess(room, guesser, false);
+        await finishMrWhiteCorrectGuess(room, guesser, false, guess);
       } else {
         const guessAlert = {
           id: `${Date.now()}_${guesser.uid}`,
@@ -3640,7 +3764,8 @@
           name: guesser.name,
           round: room.round,
           correct: false,
-          voluntary: false
+          voluntary: false,
+          guess
         };
         await Store.updateRoom(currentRoomCode, { latestGuessAlert: guessAlert });
         await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false, guessAlert);
@@ -3666,6 +3791,7 @@
           status: "gameover",
           guessingMrWhiteUid: null,
           winnerTeam: "civils",
+          winnerAnnouncedAt: Date.now(),
           winReason: "Todos os infiltrados foram eliminados! Cada Civil ganhou +2 pts."
         });
         return;
@@ -3688,6 +3814,7 @@
           status: "gameover",
           guessingMrWhiteUid: null,
           winnerTeam: winner,
+          winnerAnnouncedAt: Date.now(),
           winReason: winReasonText
         });
         return;
@@ -3760,6 +3887,7 @@
         latestVoteAlert: null,
         scoreAwardedForGame: false,
         winnerTeam: null,
+        winnerAnnouncedAt: null,
         winReason: ""
       });
     }
@@ -3810,7 +3938,8 @@
               name: mrWhite.name,
               round: room.round,
               correct: false,
-              voluntary: false
+              voluntary: false,
+              guess: ""
             };
             await Store.updateRoom(currentRoomCode, { latestGuessAlert: guessAlert });
             await evaluateWinOrNextRound(room.players, room.round, room.voteHistory, room.roundHistory, room.latestVoteAlert, false, guessAlert);
@@ -4140,6 +4269,7 @@
         autoSubmittingPendingKey = null;
         voluntaryGuessOpen = false;
         renderMrWhiteGuessOverlay(room);
+        renderWinnerOverlay(room);
         lastSeenClueRoomCode = room.code;
         lastSeenClueKeys = new Set();
         hideClueTurnOverlay();
@@ -4227,13 +4357,16 @@
         const endGuessAlert = room.latestGuessAlert;
         if (endGuessAlert && endGuessAlert.id && !endGuessAlert.correct && lastGuessAlertKey !== endGuessAlert.id) {
           lastGuessAlertKey = endGuessAlert.id;
+          winnerWaitingGuessOverlay = true;
           showFullscreenStageOverlay({
             badgeText: `Chute do Mr. White • Rodada ${endGuessAlert.round}`,
             emoji: "❌",
             title: `${endGuessAlert.name} errou a palavra!`,
-            subtitle: "O Mr. White tentou acertar a palavra dos Cidadãos e errou.",
+            subtitle: endGuessAlert.guess
+              ? `Ele chutou "${endGuessAlert.guess}" e errou.`
+              : "O Mr. White tentou acertar a palavra dos Cidadãos e errou.",
             theme: "rose",
-            durationMs: 4500
+            durationMs: 0
           });
         }
         dismissedClueTurnKey = null;
@@ -4283,6 +4416,7 @@
 
         document.getElementById("gameover-host-actions").classList.toggle("hidden", !isHost);
         document.getElementById("gameover-waiting-msg").classList.toggle("hidden", isHost);
+        renderWinnerOverlay(room);
         return;
       }
 
