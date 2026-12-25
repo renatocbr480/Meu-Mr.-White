@@ -1346,10 +1346,13 @@
     // =========================================================
     // PRESENÇA ONLINE/OFFLINE (CONTAS GOOGLE) + CONVITES DE LOBBY
     // =========================================================
-    const ONLINE_WINDOW_MS = 65000;
-    const HEARTBEAT_INTERVAL_MS = 22000;
+    // Presença econômica: sinal a cada 90s (antes 22s). Janela de "online"
+    // de 4 min (>2,5× o intervalo) pra ninguém cair jogando.
+    const ONLINE_WINDOW_MS = 240000;
+    const HEARTBEAT_INTERVAL_MS = 90000;
 
     let presenceHeartbeatTimer = null;
+    let lastPresenceWritten = null; // true/false do último sinal gravado
     let googleUsersListCache = [];
     let unsubscribeGoogleUsers = null;
     let unsubscribeIncomingInvites = null;
@@ -1411,8 +1414,12 @@
       }
     }
 
-    async function writeGooglePresence(isOnline) {
+    async function writeGooglePresence(isOnline, force = false) {
       if (!currentUser || !currentUser.isGoogle) return;
+      // Offline repetido (tela escondida) não grava de novo: nada mudou.
+      // Online sempre renova o lastSeen, que é o sinal de presença.
+      if (!force && isOnline === false && lastPresenceWritten === false) return;
+      lastPresenceWritten = Boolean(isOnline);
       const nowMs = Date.now();
       const payload = {
         uid: currentUser.uid,
@@ -1441,7 +1448,7 @@
       stopGooglePresenceLoop();
       if (!currentUser || !currentUser.isGoogle) return;
 
-      writeGooglePresence(true);
+      writeGooglePresence(true, true);
       presenceHeartbeatTimer = setInterval(() => {
         if (!currentUser || !currentUser.isGoogle) return;
         const stillActive = document.visibilityState === "visible";
@@ -1459,9 +1466,9 @@
     document.addEventListener("visibilitychange", () => {
       if (!currentUser || !currentUser.isGoogle) return;
       if (document.visibilityState === "visible") {
-        writeGooglePresence(true);
+        writeGooglePresence(true, true);
       } else {
-        writeGooglePresence(false);
+        writeGooglePresence(false, true);
       }
     });
 
